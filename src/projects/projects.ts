@@ -11,6 +11,11 @@ import { downloadBlob, safeFileName } from '../lib/download';
 import { useSceneStore } from '../store/sceneStore';
 
 const AUTOSAVE_KEY = 'forge3d-autosave';
+/** Écran où ouvrir un projet : l'atelier laser s'il ne contient qu'un design laser. */
+export function projectRoute(scene: Scene): string {
+  return scene.laser && !scene.parts.some((p) => p.objects.length) ? '/atelier/laser' : '/editeur';
+}
+
 /** Taille maximale d'un projet en ligne (un document Firestore fait au plus 1 Mio). */
 export const MAX_PROJECT_BYTES = 900_000;
 

@@ -1,6 +1,6 @@
 # Forge3D
 
-**Forge3D** crée des fichiers **STL imprimables en 3D**, sur ordinateur comme sur téléphone,
+**Forge3D** crée des fichiers **STL imprimables en 3D** et des fichiers de **découpe laser**, sur ordinateur comme sur téléphone,
 directement dans le navigateur : https://forge3d.web.app
 
 - **Modèles** réglables prêts à imprimer : trophée, plaque gravée, porte-clés, boîte à couvercle,
@@ -8,6 +8,8 @@ directement dans le navigateur : https://forge3d.web.app
 - **Éditeur** : pièces, aperçu 3D sur le plateau de l'imprimante, propriétés, vérifications avant
   impression, pauses de couleur et export STL.
 - **Atelier** : modélisation libre (formes solides ou trous, croquis 2D, extrusion, révolution).
+- **Découpe laser** : boîte à encoches, panneau gravé, porte-clés, marque-place… ; pièces sur une
+  planche, découpe et gravures, vérifications et export **SVG / DXF** pour le laser du fablab.
 - **Créer avec l'IA** : décrivez l'objet en français, Claude propose un modèle modifiable.
 - **Mes projets** : sauvegarde avec un compte Google, autosauvegarde sur l'appareil, fichiers
   `.forge3d.json`.
@@ -140,10 +142,12 @@ La clé Anthropic ne se met jamais dans ces fichiers : uniquement dans le secret
 À chaque pull request et à chaque mise à jour de `main`, la CI exécute :
 
 - **ESLint** et **TypeScript** (mode strict) ;
-- **Vitest** (75 tests) : moteur géométrique, export STL relu comme un slicer, textes des
+- **Vitest** (109 tests) : moteur géométrique, export STL relu comme un slicer, textes des
   4 polices, croquis (vase Ø 64 × 100, paroi 2,5), les 6 modèles (STL valides sur la 5M Pro,
   trophée 250 mm avec pauses 7,8 / 8,2 / 58,2 mm), temps de calcul (< 300 ms par modèle
-  courant), fichiers de projet ; et les tests de la Cloud Function (client simulé) ;
+  courant), fichiers de projet, découpe laser (boîte à encoches assemblée en 3D sans
+  recouvrement, compensation du trait, SVG/DXF relus) ; et les tests de la Cloud Function (client
+  simulé) ;
 - **Playwright** : parcours principaux sur ordinateur (1440 px) et téléphone (390 px) et audit
   d'accessibilité **axe** (WCAG 2 A/AA, aucune violation grave tolérée).
 

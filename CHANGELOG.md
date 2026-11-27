@@ -7,6 +7,34 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [1.2.0] — 2026-11-27
+
+### Ajouté
+
+- **Découpe laser** : troisième mode de l’atelier (**Formes · Croquis · Laser**) pour préparer des
+  fichiers de découpeuse laser (fablab) : pièces posées sur une planche, découpe (rouge), gravure
+  au trait (bleu) et gravure de surface (noir), agencement automatique, déplacement et rotation des
+  pièces, vue « Monté en 3D ».
+- **Six modèles laser** dans l’onglet **Découpe laser** de la galerie : boîte à encoches (assemblage
+  vérifié en 3D, couvercle posé avec cale), panneau gravé, dessous de verre, porte-clés plat,
+  marque-place à pied encastré, décoration à suspendre.
+- **Matériaux** (contreplaqué, MDF, acrylique, carton), épaisseur, largeur du trait laser et
+  **compensation du trait** ; profil de **machine** (zone de travail, par défaut 600 × 400 mm).
+- **Vérifications avant découpe** : planche et zone de la machine, chevauchements, espacement,
+  détails trop fins ; corrections en un clic (agencer, agrandir la planche, épaissir les textes).
+- **Export SVG** (un calque par couleur, en mm) et **DXF** (calques `DECOUPE`, `GRAVURE_TRAIT`,
+  `GRAVURE_SURFACE`), gravures avant la découpe.
+- **Continuité** : texte, image, SVG/DXF, croquis 2D ou pièce 3D (contour vu de dessus ou tranches
+  à coller) deviennent des pièces laser ; le design laser est enregistré dans le projet.
+- Raccourci `R` : pivoter la pièce sélectionnée de 90°.
+- Mode d’emploi : chapitre « La découpe laser » et réglages de chaque modèle laser.
+
+### Modifié
+
+- **Mes projets** ouvre un projet uniquement laser dans l’atelier laser.
+- Charger un modèle 3D, créer avec l’IA ou repartir d’une scène vide conserve le design laser du
+  projet.
+
 ## [1.1.0] — 2026-11-20
 
 ### Ajouté

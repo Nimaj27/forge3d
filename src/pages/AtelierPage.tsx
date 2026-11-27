@@ -239,7 +239,7 @@ function useAtelierActions(scene: Scene, meshes: ReturnType<typeof useObjectMesh
     return {
       newScene() {
         const { scene: s, setScene } = st();
-        setScene(emptyScene(s.printer, 'Création libre'), { keepHistory: true });
+        setScene({ ...emptyScene(s.printer, 'Création libre'), ...(s.laser ? { laser: s.laser } : {}) }, { keepHistory: true });
         toast('Nouvelle scène. Ctrl+Z pour revenir à la précédente.', 'info');
       },
       addShape(kind: (typeof SHAPES)[number]['kind'], width: number) {

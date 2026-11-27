@@ -76,7 +76,33 @@ test('projets : export .forge3d.json', async ({ page }) => {
   await noHorizontalScroll(page);
 });
 
-for (const path of ['/modeles', '/editeur', '/atelier', '/atelier/croquis', '/ia', '/projets']) {
+test('laser : galerie → boîte à encoches → prêt à découper → SVG et DXF', async ({ page }) => {
+  await page.goto('/modeles?fabrication=laser');
+  await page.locator('.model-card', { hasText: 'Boîte à encoches' }).click();
+  await expect(page).toHaveURL(/\/atelier\/laser/);
+  await expect(page.getByRole('img', { name: /Planche de .* avec 7 pièces/ })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /Prêt/ }).first()).toBeVisible();
+  if (isPhone(page)) await page.getByRole('tab', { name: /Vérifs/ }).click();
+  for (const [button, ext] of [['Exporter le SVG (calques couleur)', /\.svg$/], ['Exporter le DXF', /\.dxf$/]] as const) {
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: button }).click();
+    expect((await download).suggestedFilename()).toMatch(ext);
+  }
+  await noHorizontalScroll(page);
+});
+
+test('laser : ajouter un texte à graver', async ({ page }) => {
+  // sans projet laser, l'atelier s'ouvre sur la boîte à encoches (7 pièces)
+  await page.goto('/atelier/laser');
+  await expect(page.getByRole('img', { name: /avec 7 pièces$/ })).toBeVisible();
+  if (isPhone(page)) await page.getByRole('tab', { name: 'Pièces' }).click();
+  await page.getByRole('button', { name: 'Texte', exact: true }).click();
+  await expect(page.getByRole('img', { name: /avec 8 pièces$/ })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /Prêt/ }).first()).toBeVisible();
+  await noHorizontalScroll(page);
+});
+
+for (const path of ['/modeles', '/editeur', '/atelier', '/atelier/croquis', '/atelier/laser', '/modeles?fabrication=laser', '/ia', '/projets']) {
   test(`accessibilité ${path} : aucune violation grave (axe)`, async ({ page }) => {
     await page.goto(path);
     await page.waitForTimeout(1500);

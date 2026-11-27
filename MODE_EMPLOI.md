@@ -2,7 +2,7 @@
 
 # Forge3D — Mode d’emploi
 
-**Version 1.1.0** · mis à jour le 20 novembre 2026 · https://forge3d.web.app
+**Version 1.2.0** · mis à jour le 27 novembre 2026 · https://forge3d.web.app
 
 Forge3D crée des fichiers **STL** prêts à imprimer en 3D, directement dans le navigateur, sur
 ordinateur comme sur téléphone. Toutes les mesures sont en **millimètres**.
@@ -17,6 +17,7 @@ ordinateur comme sur téléphone. Toutes les mesures sont en **millimètres**.
 - [L’éditeur](#léditeur)
 - [L’atelier : modéliser avec des formes](#latelier--modéliser-avec-des-formes)
 - [Le croquis 2D](#le-croquis-2d)
+- [La découpe laser](#la-découpe-laser)
 - [Créer avec l’IA](#créer-avec-lia)
 - [Mes projets](#mes-projets)
 - [Imprimer](#imprimer)
@@ -24,6 +25,7 @@ ordinateur comme sur téléphone. Toutes les mesures sont en **millimètres**.
 - [Installer l’application et travailler hors ligne](#installer-lapplication-et-travailler-hors-ligne)
 - [Nouveautés](#nouveautés)
 - [Annexe : réglages de chaque modèle](#annexe--réglages-de-chaque-modèle)
+- [Annexe : réglages des modèles laser](#annexe--réglages-des-modèles-laser)
 
 ## Démarrer
 
@@ -69,7 +71,8 @@ n’importe quelle autre imprimante.
 
 L’écran **Modèles** présente des objets tout prêts, entièrement réglables. Tapez quelques lettres
 dans **Rechercher un modèle** pour filtrer la liste, puis touchez une carte : le modèle s’ouvre dans
-l’[éditeur](#léditeur).
+l’[éditeur](#léditeur). L’onglet **Découpe laser** présente les modèles à découper au laser
+(voir [la découpe laser](#la-découpe-laser)).
 
 | Modèle | Pour faire | Sections de réglages |
 |---|---|---|
@@ -156,8 +159,8 @@ avec un seul extrudeur :
 ## L’atelier : modéliser avec des formes
 
 L’atelier sert à modéliser librement en assemblant des formes simples, comme un jeu de
-construction. Le sélecteur **Formes / Croquis** en haut de l’écran bascule vers le
-[croquis 2D](#le-croquis-2d).
+construction. Le sélecteur **Formes · Croquis · Laser** en haut de l’écran bascule vers le
+[croquis 2D](#le-croquis-2d) ou vers [la découpe laser](#la-découpe-laser).
 
 ### Ajouter et placer des formes
 
@@ -217,6 +220,73 @@ Dans le panneau **Transformer en 3D** :
 
 Exemple : un vase de Ø 64 × 100 mm se dessine en traçant la moitié de son profil, puis en appliquant
 une **Paroi** de 2,5 mm et une **Révolution**.
+
+## La découpe laser
+
+Forge3D prépare aussi des fichiers pour les **découpeuses laser**, comme celle d’un fablab :
+pièces à découper, gravures au trait et gravures de surface, posées sur une planche.
+
+On y accède par le troisième mode de l’atelier (**Formes · Croquis · Laser**) ou par l’onglet
+**Découpe laser** de la galerie des modèles.
+
+### Modèles laser
+
+| Modèle | Pour faire | Sections de réglages |
+|---|---|---|
+| [Boîte à encoches](#boîte-à-encoches) | Dimensions, encoches, couvercle | Boîte · Couvercle |
+| [Panneau gravé](#panneau-gravé) | Texte, cadre, trous de fixation | Panneau · Texte · Fixation |
+| [Dessous de verre](#dessous-de-verre) | Rond ou carré, motif gravé | Forme · Décor |
+| [Porte-clés plat](#porte-clés-plat) | Prénom découpé ou gravé, anneau | Prénom · Forme et anneau |
+| [Marque-place](#marque-place) | Prénom, pied à encastrer | Prénom · Plaque et pied |
+| [Décoration à suspendre](#décoration-à-suspendre) | Étoile, sapin, cœur, boule | Forme · Texte |
+
+Le détail de leurs réglages figure en annexe :
+[réglages des modèles laser](#annexe--réglages-des-modèles-laser).
+
+### La planche
+
+- Les pièces sont **agencées automatiquement** sur la planche, avec l’espace choisi entre elles.
+  Faites-en glisser une pour la placer vous-même ; **Pivoter de 90°** (ou la touche `R`) la tourne.
+- **Planche** : choisissez une taille courante ou **Personnalisée**.
+- Les cases **Opérations laser** masquent ou affichent la découpe (rouge), la gravure au trait
+  (bleu) et la gravure de surface (noir).
+- **Monté en 3D** montre l’objet assemblé (boîte, marque-place) ou les pièces dans leur épaisseur.
+
+### Matériau et laser
+
+- Matériaux proposés : **Contreplaqué peuplier** (3 mm par défaut), **MDF** (3 mm par défaut), **Acrylique (plexiglas)** (3 mm par défaut) et **Carton** (2 mm par défaut).
+- **Épaisseur du matériau** : les encoches des assemblages s’y adaptent.
+- **Largeur du trait laser** : la matière brûlée par le faisceau (0,1 à 0,2 mm en général).
+  **Compenser le trait** élargit les pièces d’un demi-trait pour qu’elles gardent leurs cotes
+  exactes : indispensable pour des assemblages serrés.
+- **Machine** (en haut de l’écran) : nom et zone de travail de votre laser, mémorisés sur
+  l’appareil. Forge3D prévient si la planche ne tient pas dans la machine.
+
+### Ajouter des pièces
+
+- **Texte**, **Rectangle**, **Cercle** : modifiables ensuite (texte, police, taille, opération).
+- **Image à graver** : un logo ou un dessin, converti en noir et blanc selon un seuil réglable.
+- **SVG / DXF** : les contours fermés d’un dessin existant deviennent des découpes.
+- **Mon croquis 2D** : le croquis de l’atelier, cotes comprises.
+- **Pièce 3D** : le contour vu de dessus d’une pièce du projet, ou des **tranches** de l’épaisseur
+  du matériau à découper et coller les unes sur les autres ; chaque tranche porte, gravé au trait,
+  le contour de la suivante.
+
+### Vérifications avant découpe
+
+Forge3D contrôle que les pièces tiennent sur la planche et dans la machine, qu’elles ne se
+chevauchent pas, qu’elles gardent l’espace demandé et qu’aucun détail n’est trop fin pour le
+laser. Corrections en un clic : **Agencer automatiquement**, **Agrandir la planche**,
+**Épaissir les textes**.
+
+### Exporter et découper
+
+- **Exporter le SVG (calques couleur)** : un fichier en millimètres, un calque par opération.
+- **Exporter le DXF** : les mêmes tracés sur les calques `DECOUPE`, `GRAVURE_TRAIT` et
+  `GRAVURE_SURFACE`.
+- Au fablab, ouvrez le fichier dans le logiciel du laser (LightBurn…) : chaque couleur devient un
+  calque, auquel vous donnez la puissance et la vitesse conseillées pour votre matériau. Les
+  gravures passent avant la découpe, pour que les pièces ne bougent pas.
 
 ## Créer avec l’IA
 
@@ -288,6 +358,34 @@ l’enregistrement en ligne. Les mises à jour s’installent automatiquement.
 
 ## Nouveautés
 
+### Version 1.2.0 (27 novembre 2026)
+
+**Ajouté**
+
+- **Découpe laser** : troisième mode de l’atelier (**Formes · Croquis · Laser**) pour préparer des
+  fichiers de découpeuse laser (fablab) : pièces posées sur une planche, découpe (rouge), gravure
+  au trait (bleu) et gravure de surface (noir), agencement automatique, déplacement et rotation des
+  pièces, vue « Monté en 3D ».
+- **Six modèles laser** dans l’onglet **Découpe laser** de la galerie : boîte à encoches (assemblage
+  vérifié en 3D, couvercle posé avec cale), panneau gravé, dessous de verre, porte-clés plat,
+  marque-place à pied encastré, décoration à suspendre.
+- **Matériaux** (contreplaqué, MDF, acrylique, carton), épaisseur, largeur du trait laser et
+  **compensation du trait** ; profil de **machine** (zone de travail, par défaut 600 × 400 mm).
+- **Vérifications avant découpe** : planche et zone de la machine, chevauchements, espacement,
+  détails trop fins ; corrections en un clic (agencer, agrandir la planche, épaissir les textes).
+- **Export SVG** (un calque par couleur, en mm) et **DXF** (calques `DECOUPE`, `GRAVURE_TRAIT`,
+  `GRAVURE_SURFACE`), gravures avant la découpe.
+- **Continuité** : texte, image, SVG/DXF, croquis 2D ou pièce 3D (contour vu de dessus ou tranches
+  à coller) deviennent des pièces laser ; le design laser est enregistré dans le projet.
+- Raccourci `R` : pivoter la pièce sélectionnée de 90°.
+- Mode d’emploi : chapitre « La découpe laser » et réglages de chaque modèle laser.
+
+**Modifié**
+
+- **Mes projets** ouvre un projet uniquement laser dans l’atelier laser.
+- Charger un modèle 3D, créer avec l’IA ou repartir d’une scène vide conserve le design laser du
+  projet.
+
 ### Version 1.1.0 (20 novembre 2026)
 
 **Ajouté**
@@ -334,23 +432,6 @@ Première version complète de Forge3D (jalons J0 à J7).
 - Bandes de boutons défilantes du téléphone accessibles au clavier.
 - Workflow CI refusé par GitHub, aucune exécution ne démarrait : `hashFiles` interdit dans la
   condition d'un job (tests de bout en bout) et nom d'étape contenant « : » non entre guillemets.
-
-### Version 0.7.0 (20 novembre 2026)
-
-**Ajouté**
-
-- « Mes projets » : connexion Google, projets enregistrés en ligne (Firestore,
-  `users/{uid}/projects`, miniature de l'aperçu), ouverture, mise à jour, suppression.
-- Autosauvegarde du travail sur l'appareil (IndexedDB), restaurée au démarrage et enregistrée
-  à chaque modification (et au passage en arrière-plan sur téléphone).
-- Import et export de fichiers `.forge3d.json` (validés à l'import, message clair sinon).
-- Application installable (PWA) : manifeste, icônes, service worker qui met en cache
-  l'application, le moteur WASM, le worker et les polices : tout fonctionne hors ligne, sauf
-  le mode IA et la sauvegarde en ligne.
-
-**Modifié**
-
-- Règles Firestore : la scène d'un projet est enregistrée en JSON (texte ≤ 900 Ko).
 
 L’historique complet des versions est dans [CHANGELOG.md](CHANGELOG.md).
 
@@ -520,3 +601,138 @@ Logo ou photo en 3D.
 | Épaisseur de la plaque | 2 mm | 0,8 mm à 8 mm |
 | Marge autour de l’image | 4 mm | 0 mm à 20 mm |
 | Coins arrondis | 3 mm | 0 mm à 20 mm |
+
+## Annexe : réglages des modèles laser
+
+### Boîte à encoches
+
+Dimensions, encoches, couvercle.
+
+**Boîte**
+
+| Réglage | Par défaut | Valeurs possibles |
+|---|---|---|
+| Longueur extérieure | 120 mm | 40 mm à 380 mm |
+| Largeur extérieure | 80 mm | 40 mm à 280 mm |
+| Hauteur (sans couvercle) | 60 mm | 20 mm à 200 mm |
+| Largeur des encoches — *au moins deux fois l’épaisseur du matériau* | 10 mm | 4 mm à 40 mm |
+| Encoche de préhension sur l’avant | Non | Oui / Non |
+
+**Couvercle**
+
+| Réglage | Par défaut | Valeurs possibles |
+|---|---|---|
+| Couvercle | Posé, avec cale | Posé, avec cale / Aucun (boîte ouverte) |
+| Texte gravé sur le couvercle | « ATELIER » | texte libre |
+| Police | Inter Bold (moderne) | 4 polices |
+| Cadre gravé au trait | Oui | Oui / Non |
+
+### Panneau gravé
+
+Texte, cadre, trous de fixation.
+
+**Panneau**
+
+| Réglage | Par défaut | Valeurs possibles |
+|---|---|---|
+| Largeur | 200 mm | 40 mm à 590 mm |
+| Hauteur | 80 mm | 20 mm à 390 mm |
+| Coins arrondis | 8 mm | 0 mm à 40 mm |
+| Cadre gravé au trait | Oui | Oui / Non |
+
+**Texte**
+
+| Réglage | Par défaut | Valeurs possibles |
+|---|---|---|
+| Texte (1 à 3 lignes) | « Bienvenue » | texte libre |
+| Police | Cinzel Black (classique) | 4 polices |
+| Hauteur des lettres | 16 mm | 3 mm à 120 mm |
+
+**Fixation**
+
+| Réglage | Par défaut | Valeurs possibles |
+|---|---|---|
+| Trous de fixation | 2 trous | Aucun / 2 trous / 4 trous (coins) |
+| Ø des trous | 4 mm | 2 mm à 10 mm |
+
+### Dessous de verre
+
+Rond ou carré, motif gravé.
+
+**Forme**
+
+| Réglage | Par défaut | Valeurs possibles |
+|---|---|---|
+| Forme | Rond | Rond / Carré / Hexagonal |
+| Taille (diamètre ou côté) | 95 mm | 50 mm à 200 mm |
+| Nombre d’exemplaires | 4 | 1 à 12 |
+
+**Décor**
+
+| Réglage | Par défaut | Valeurs possibles |
+|---|---|---|
+| Motif | Cercles gravés au trait | Cercles gravés au trait / Étoile gravée / Aucun |
+| Texte gravé (prénom…) | (vide) | texte libre |
+| Police | Inter Bold (moderne) | 4 polices |
+
+### Porte-clés plat
+
+Prénom découpé ou gravé, anneau.
+
+**Prénom**
+
+| Réglage | Par défaut | Valeurs possibles |
+|---|---|---|
+| Prénom | « LÉA » | texte libre |
+| Police | Inter Bold (moderne) | 4 polices |
+| Hauteur des lettres | 14 mm | 6 mm à 40 mm |
+
+**Forme et anneau**
+
+| Réglage | Par défaut | Valeurs possibles |
+|---|---|---|
+| Forme | Suit les lettres | Suit les lettres / Plaque arrondie |
+| Marge autour des lettres | 3 mm | 2 mm à 8 mm |
+| Ø de l’anneau | 12 mm | 8 mm à 24 mm |
+| Ø du trou | 5 mm | 3 mm à 10 mm |
+| Nombre d’exemplaires | 1 | 1 à 10 |
+
+### Marque-place
+
+Prénom, pied à encastrer.
+
+**Prénom**
+
+| Réglage | Par défaut | Valeurs possibles |
+|---|---|---|
+| Prénom | « Camille » | texte libre |
+| Police | Cinzel Black (classique) | 4 polices |
+
+**Plaque et pied**
+
+| Réglage | Par défaut | Valeurs possibles |
+|---|---|---|
+| Largeur | 90 mm | 50 mm à 200 mm |
+| Hauteur | 35 mm | 20 mm à 100 mm |
+| Pied à encastrer | Oui | Oui / Non |
+| Nombre d’exemplaires | 1 | 1 à 12 |
+
+### Décoration à suspendre
+
+Étoile, sapin, cœur, boule.
+
+**Forme**
+
+| Réglage | Par défaut | Valeurs possibles |
+|---|---|---|
+| Forme | Étoile | Étoile / Sapin / Cœur / Boule |
+| Taille | 80 mm | 30 mm à 200 mm |
+| Ø du trou d’accroche | 4 mm | 2 mm à 8 mm |
+| Nombre d’exemplaires | 4 | 1 à 12 |
+
+**Texte**
+
+| Réglage | Par défaut | Valeurs possibles |
+|---|---|---|
+| Texte gravé (prénom, date…) | (vide) | texte libre |
+| Police | Inter Bold (moderne) | 4 polices |

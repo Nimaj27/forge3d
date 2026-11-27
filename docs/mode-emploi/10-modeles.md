@@ -4,7 +4,8 @@
 
 L’écran **Modèles** présente des objets tout prêts, entièrement réglables. Tapez quelques lettres
 dans **Rechercher un modèle** pour filtrer la liste, puis touchez une carte : le modèle s’ouvre dans
-l’[éditeur](#léditeur).
+l’[éditeur](#léditeur). L’onglet **Découpe laser** présente les modèles à découper au laser
+(voir [la découpe laser](#la-découpe-laser)).
 
 <!-- auto:modeles -->
 

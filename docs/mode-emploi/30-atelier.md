@@ -3,8 +3,8 @@
 <!-- ecran: /atelier -->
 
 L’atelier sert à modéliser librement en assemblant des formes simples, comme un jeu de
-construction. Le sélecteur **Formes / Croquis** en haut de l’écran bascule vers le
-[croquis 2D](#le-croquis-2d).
+construction. Le sélecteur **Formes · Croquis · Laser** en haut de l’écran bascule vers le
+[croquis 2D](#le-croquis-2d) ou vers [la découpe laser](#la-découpe-laser).
 
 ### Ajouter et placer des formes
 

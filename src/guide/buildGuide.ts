@@ -6,6 +6,7 @@
  * CHANGELOG (nouveautés). Ajouter un modèle, un réglage ou un raccourci met donc le mode d'emploi à jour :
  * `npm run guide` le régénère, et un test échoue s'il n'est plus à jour.
  */
+import { MATERIAL_IDS, MATERIALS } from '../../shared/laser';
 import { FONT_INFO, type FontId } from '../../shared/scene';
 import { GIZMO_TOOLS, SHAPES } from '../atelier/catalog';
 import { NAV_ITEMS } from '../components/navItems';
@@ -13,9 +14,10 @@ import { SHORTCUTS } from '../editor/shortcuts';
 import { dims, formatNumber, NBSP } from '../lib/format';
 import { DEFAULT_PRINTER_ID, PRINTERS } from '../lib/printers';
 import { DRAW_TOOLS } from '../sketch/tools';
+import { LASER_TEMPLATE_CATALOG, LASER_TEMPLATES } from '../laser/templates';
 import { TEMPLATE_CATALOG } from '../templates/catalog';
 import { TEMPLATES } from '../templates/registry';
-import type { TemplateField } from '../templates/types';
+import type { TemplateField, TemplateSection } from '../templates/types';
 
 export const SITE_URL = 'https://forge3d.web.app';
 
@@ -119,11 +121,18 @@ function screens(fragments: GuideFragment[]): string {
   return table(['Écran', 'Adresse directe'], rows);
 }
 
-function templatesTable(): string {
-  const rows = TEMPLATE_CATALOG.map((info) => {
-    const def = TEMPLATES[info.id];
-    return [`[${info.name}](#${slug(info.name)})`, info.description, def.sections.map((s) => s.label).join(' · ')];
-  });
+interface DocTemplate {
+  name: string;
+  description: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  def: { sections: TemplateSection[]; fields: TemplateField<any>[]; defaults: Record<string, unknown> };
+}
+
+const PRINT_TEMPLATES: DocTemplate[] = TEMPLATE_CATALOG.map((info) => ({ name: info.name, description: info.description, def: TEMPLATES[info.id] }));
+const LASER_DOC_TEMPLATES: DocTemplate[] = LASER_TEMPLATE_CATALOG.map((info) => ({ name: info.name, description: info.description, def: LASER_TEMPLATES[info.id] }));
+
+function templatesTable(list: DocTemplate[]): string {
+  const rows = list.map((t) => [`[${t.name}](#${slug(t.name)})`, t.description, t.def.sections.map((s) => s.label).join(' · ')]);
   return table(['Modèle', 'Pour faire', 'Sections de réglages'], rows);
 }
 
@@ -176,9 +185,9 @@ function fieldRange(field: TemplateField<any>): string {
   return 'texte libre';
 }
 
-function templateSettings(): string {
-  return TEMPLATE_CATALOG.map((info) => {
-    const def = TEMPLATES[info.id];
+function templateSettings(list: DocTemplate[]): string {
+  return list.map((info) => {
+    const def = info.def;
     const known = new Set(def.sections.map((s) => s.id));
     const groups = [
       ...def.sections.map((s) => ({ label: s.label, fields: def.fields.filter((f) => f.section === s.id) })),
@@ -203,14 +212,17 @@ const GENERATORS: Record<string, Generator> = {
   version: versionLine,
   ecrans: ({ fragments }) => screens(fragments),
   imprimantes: printersTable,
-  modeles: templatesTable,
+  modeles: () => templatesTable(PRINT_TEMPLATES),
+  'modeles-laser': () => templatesTable(LASER_DOC_TEMPLATES),
+  materiaux: () => frenchList(MATERIAL_IDS.map((m) => `**${MATERIALS[m].label}** (${withUnit(MATERIALS[m].thickness, 'mm')} par défaut)`)),
   polices: fontsList,
   formes: () => frenchList(SHAPES.map((s) => `**${s.label}**`)),
   'outils-atelier': () => frenchList(GIZMO_TOOLS.map((t) => `**${t.label}**`)),
   'outils-croquis': () => frenchList(DRAW_TOOLS.map((t) => `**${t.label}**`)),
   raccourcis: shortcutsTable,
   nouveautes: news,
-  'reglages-modeles': templateSettings,
+  'reglages-modeles': () => templateSettings(PRINT_TEMPLATES),
+  'reglages-modeles-laser': () => templateSettings(LASER_DOC_TEMPLATES),
 };
 
 /** Construit MODE_EMPLOI.md. Lève une erreur sur un marqueur inconnu. */
