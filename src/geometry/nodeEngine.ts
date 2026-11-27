@@ -4,6 +4,7 @@
 import Module from 'manifold-3d';
 import { createEngine, type Engine } from './engine';
 import { createBuilders } from './builders';
+import { createLaserEngine, type LaserEngine } from './laser';
 
 let enginePromise: Promise<Engine> | null = null;
 
@@ -24,6 +25,21 @@ export function getNodeEngine(): Promise<Engine> {
     })();
   }
   return enginePromise;
+}
+
+let laserPromise: Promise<LaserEngine> | null = null;
+
+/** Moteur laser pour Node (tests) : mêmes polices, décodage d'image avec sharp. */
+export function getNodeLaserEngine(): Promise<LaserEngine> {
+  if (!laserPromise) {
+    laserPromise = (async () => {
+      const wasm = await Module();
+      wasm.setup();
+      const builders = createBuilders({ loadFont: loadFontFromDisk, decodeImage: decodeImageNode });
+      return createLaserEngine(wasm, { fonts: builders.fonts, decodeImage: decodeImageNode });
+    })();
+  }
+  return laserPromise;
 }
 
 export async function getNodeWasm() {

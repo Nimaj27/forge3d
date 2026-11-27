@@ -16,10 +16,11 @@ export interface BuilderDeps {
   decodeImage?: ImageDecoder;
 }
 
-export function createBuilders(deps: BuilderDeps): PrimitiveBuilders & { fonts: FontLibrary } {
+export function createBuilders(deps: BuilderDeps): PrimitiveBuilders & { fonts: FontLibrary; decodeImage?: BuilderDeps['decodeImage'] } {
   const fonts = new FontLibrary(deps.loadFont);
   return {
     fonts,
+    decodeImage: deps.decodeImage,
     text: (wasm, obj, warnings) => buildText(wasm, fonts, obj.params, warnings),
     svg: async (wasm, obj, warnings) => buildSvg(wasm, obj.params, warnings),
     image: (wasm, obj, warnings) => buildImage(wasm, deps.decodeImage, obj.params, warnings),
