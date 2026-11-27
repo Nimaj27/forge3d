@@ -11,6 +11,7 @@ import { useSettings } from './store/settingsStore';
 const EditeurPage = lazy(() => import('./pages/EditeurPage').then((m) => ({ default: m.EditeurPage })));
 const AtelierPage = lazy(() => import('./pages/AtelierPage').then((m) => ({ default: m.AtelierPage })));
 const CroquisPage = lazy(() => import('./pages/CroquisPage').then((m) => ({ default: m.CroquisPage })));
+const LaserPage = lazy(() => import('./pages/LaserPage').then((m) => ({ default: m.LaserPage })));
 const IAPage = lazy(() => import('./pages/IAPage').then((m) => ({ default: m.IAPage })));
 const ProjetsPage = lazy(() => import('./pages/ProjetsPage').then((m) => ({ default: m.ProjetsPage })));
 
@@ -72,6 +73,7 @@ export function App() {
             <Route path="/editeur" element={<EditeurPage />} />
             <Route path="/atelier" element={<AtelierPage />} />
             <Route path="/atelier/croquis" element={<CroquisPage />} />
+            <Route path="/atelier/laser" element={<LaserPage />} />
             <Route path="/ia" element={<IAPage />} />
             <Route path="/projets" element={<ProjetsPage />} />
             <Route path="*" element={<Navigate to="/modeles" replace />} />

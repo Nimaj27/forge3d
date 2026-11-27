@@ -10,6 +10,7 @@ import type { LaserDesign, LaserPiece, Point2, Polyline } from '../../shared/las
 import type { ImageParams, TextParams } from '../../shared/scene';
 import { packRects, type PackItem, type Rect } from '../laser/layout';
 import type { Bounds2, LaserCheck, LaserMachine, LaserPrepared, PreparedPiece } from '../laser/types';
+import { circle, roundedRect } from '../laser/shapes';
 import { formatNumber, mm } from '../lib/format';
 import { Arena, hashValue, LruCache } from './cache';
 import { logoCrossSection, MAX_IMAGE_PX, type ImageDecoder } from './image';
@@ -93,7 +94,7 @@ export function createLaserEngine(wasm: ManifoldToplevel, deps: { fonts: FontLib
     return a ? arena.track(a.add(b)) : b;
   }
 
-  async function buildLocal(piece: LaserPiece, kerf: number, arena: Arena): Promise<LocalPiece> {
+  async function buildLocal(piece: LaserPiece, kerf: number, textThicken: number, arena: Arena): Promise<LocalPiece> {
     const warnings: string[] = [];
     let cut = piece.cut.length ? arena.track(new CrossSection(piece.cut as MVec2[][], 'EvenOdd')) : null;
     let engrave = piece.engrave.length ? arena.track(new CrossSection(piece.engrave as MVec2[][], 'EvenOdd')) : null;
@@ -114,7 +115,7 @@ export function createLaserEngine(wasm: ManifoldToplevel, deps: { fonts: FontLib
           lineSpacing: item.lineSpacing,
         });
         if (layout.missing.length) warnings.push(`« ${piece.name} » : caractère(s) absent(s) de la police : ${layout.missing.join(' ')}`);
-        let cs = textCrossSection(wasm, layout, { thicken: item.thicken } as TextParams, arena);
+        let cs = textCrossSection(wasm, layout, { thicken: Math.min(2, item.thicken + textThicken) } as TextParams, arena);
         if (!cs) continue;
         // police : Y vers le haut → dessin laser : Y vers le bas
         cs = arena.track(cs.mirror([0, 1]));
@@ -157,6 +158,18 @@ export function createLaserEngine(wasm: ManifoldToplevel, deps: { fonts: FontLib
             ringHoles.push(arena.track(arena.track(CrossSection.circle(Math.min(item.ring.hole, item.ring.outer - 2) / 2, 32)).translate(center)));
           }
         }
+      } else if (item.kind === 'shape') {
+        const poly =
+          item.shape === 'ellipse'
+            ? circle(0, 0, 1, 96).map(([x, y]) => [item.x + (x * item.width) / 2, item.y + (y * item.height) / 2] as Point2)
+            : roundedRect(item.width, item.height, item.corner, item.x - item.width / 2, item.y - item.height / 2);
+        if (item.op === 'score') {
+          score.push({ points: poly, closed: true });
+          continue;
+        }
+        const cs = arena.track(new CrossSection([poly as MVec2[]], 'NonZero'));
+        if (item.op === 'cut') cut = add(cut, cs, arena);
+        else engrave = add(engrave, cs, arena);
       } else {
         if (!deps.decodeImage) {
           warnings.push('Image : décodage indisponible.');
@@ -190,13 +203,13 @@ export function createLaserEngine(wasm: ManifoldToplevel, deps: { fonts: FontLib
   }
 
   /** Géométrie locale mise en cache (indépendante du placement). */
-  async function local(piece: LaserPiece, kerf: number): Promise<LocalPiece> {
-    const key = hashValue({ c: piece.cut, h: piece.holes, s: piece.score, e: piece.engrave, i: piece.items, k: kerf });
+  async function local(piece: LaserPiece, kerf: number, textThicken: number): Promise<LocalPiece> {
+    const key = hashValue({ c: piece.cut, h: piece.holes, s: piece.score, e: piece.engrave, i: piece.items, k: kerf, t: textThicken });
     const hit = cache.get(key);
     if (hit) return hit;
     const arena = new Arena();
     try {
-      const built = await buildLocal(piece, kerf, arena);
+      const built = await buildLocal(piece, kerf, textThicken, arena);
       // les résultats survivent à l'arène (le cache les libère)
       for (const cs of [built.cut, built.cutComp, built.engrave]) if (cs) arena.release(cs);
       cache.set(key, built);
@@ -214,7 +227,7 @@ export function createLaserEngine(wasm: ManifoldToplevel, deps: { fonts: FontLib
     try {
       const locals = new Map<string, LocalPiece>();
       for (const piece of design.pieces) {
-        const l = await local(piece, kerf);
+        const l = await local(piece, kerf, design.textThicken);
         locals.set(piece.id, l);
         warnings.push(...l.warnings);
       }

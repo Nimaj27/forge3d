@@ -80,6 +80,10 @@ const api = {
   async shellSketch(loops: Loop[], thickness: number, mode: 'revolve' | 'extrude') {
     return (await enginePromise).shellSketch(loops, thickness, mode);
   },
+  /** Contour vu de dessus ou tranches d'une pièce 3D (passage au laser) */
+  async outlinePart(part: Part, mode: 'contour' | 'tranches', step: number) {
+    return (await enginePromise).outlinePart(part, mode, step);
+  },
   /** Design laser → géométrie placée, vérifications et statistiques */
   async prepareLaser(design: LaserDesign, machine?: LaserMachine) {
     return (await enginesPromise).laser.prepare(design, machine);

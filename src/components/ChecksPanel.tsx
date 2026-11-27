@@ -89,9 +89,9 @@ export function ChecksPanel({ parts, reports, checking, onFix, extra = [], title
 }
 
 /** Pastille de statut global (« Prêt à imprimer »…). */
-export function StatusPill({ level, compact }: { level: CheckLevel; compact?: boolean }) {
+export function StatusPill({ level, compact, okText = 'Prêt à imprimer' }: { level: CheckLevel; compact?: boolean; okText?: string }) {
   const map: Record<CheckLevel, { cls: string; text: string; short: string; icon: IconName }> = {
-    ok: { cls: 'pill--success', text: 'Prêt à imprimer', short: 'Prêt', icon: 'check' },
+    ok: { cls: 'pill--success', text: okText, short: 'Prêt', icon: 'check' },
     warn: { cls: 'pill--warning', text: 'À vérifier', short: 'À vérifier', icon: 'warning' },
     error: { cls: 'pill--danger', text: 'À corriger', short: 'À corriger', icon: 'error' },
     pending: { cls: '', text: 'Vérification…', short: '…', icon: 'dots' },

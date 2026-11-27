@@ -85,7 +85,20 @@ export const laserImageSchema = z.object({
   y: coord.default(0),
 });
 
-export const laserItemSchema = z.discriminatedUnion('kind', [laserTextSchema, laserImageSchema]);
+/** Forme simple modifiable : rectangle aux coins arrondis ou ellipse, centrée en (x, y). */
+export const laserShapeSchema = z.object({
+  kind: z.literal('shape'),
+  id: z.string().min(1).max(64),
+  shape: z.enum(['rect', 'ellipse']).default('rect'),
+  width: z.number().min(0.5).max(3000).default(50),
+  height: z.number().min(0.5).max(3000).default(30),
+  corner: z.number().min(0).max(500).default(0),
+  op: z.enum(LASER_OPS).default('cut'),
+  x: coord.default(0),
+  y: coord.default(0),
+});
+
+export const laserItemSchema = z.discriminatedUnion('kind', [laserTextSchema, laserImageSchema, laserShapeSchema]);
 
 export const laserPieceSchema = z.object({
   id: z.string().min(1).max(64),
@@ -126,6 +139,8 @@ export const laserDesignSchema = z.object({
   kerfCompensation: z.boolean().default(true),
   /** Espace minimal entre deux pièces sur la planche */
   spacing: z.number().min(0).max(50).default(5),
+  /** Épaississement ajouté à tous les textes (correction « Épaissir les textes ») */
+  textThicken: z.number().min(0).max(1).default(0),
   pieces: z.array(laserPieceSchema).max(300).default([]),
   /** Modèle paramétrique d'origine */
   template: z
@@ -141,6 +156,7 @@ export type Polygon2 = Point2[];
 export type Polyline = z.output<typeof polylineSchema>;
 export type LaserText = z.output<typeof laserTextSchema>;
 export type LaserImage = z.output<typeof laserImageSchema>;
+export type LaserShape = z.output<typeof laserShapeSchema>;
 export type LaserItem = z.output<typeof laserItemSchema>;
 export type LaserPiece = z.output<typeof laserPieceSchema>;
 export type LaserPieceInput = z.input<typeof laserPieceSchema>;

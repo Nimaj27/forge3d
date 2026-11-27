@@ -2,8 +2,8 @@
  * Moteur géométrique Forge3D (manifold-3d). Indépendant de l'environnement :
  * utilisé par le Web Worker du navigateur et par les tests Node.
  */
-import type { Manifold, ManifoldToplevel } from 'manifold-3d';
-import type { Loop, Part, SceneObject, Vec3 } from '../../shared/scene';
+import type { CrossSection, Manifold, ManifoldToplevel } from 'manifold-3d';
+import type { Loop, Part, SceneObject, Vec2, Vec3 } from '../../shared/scene';
 import { shellLoops } from './sketchOps';
 import { checkBed, checkFlat, checkManifold, checkOverhang, checkThin, findThinZ, measureOverhangs } from './analysis';
 import { Arena, hashValue, LruCache } from './cache';
@@ -38,6 +38,11 @@ export interface Engine {
   exportPart(part: Part, fileName: string): Promise<ExportedFile>;
   /** Creuse un croquis en paroi d'épaisseur constante */
   shellSketch(loops: Loop[], thickness: number, mode: 'revolve' | 'extrude'): Loop[];
+  /**
+   * Contours 2D d'une pièce (Y vers le haut) pour la découpe laser : silhouette vue de dessus, ou
+   * tranches horizontales tous les `step` mm (au milieu de chaque tranche).
+   */
+  outlinePart(part: Part, mode: 'contour' | 'tranches', step: number): Promise<{ contour: Vec2[][]; slices: Vec2[][][]; height: number } | null>;
   clear(): void;
 }
 
@@ -256,6 +261,27 @@ export function createEngine(wasm: ManifoldToplevel, builders: PrimitiveBuilders
 
     shellSketch(loops, thickness, mode) {
       return shellLoops(wasm, loops, thickness, mode);
+    },
+
+    async outlinePart(part, mode, step) {
+      const { entry } = await partEntry(part);
+      if (!entry) return null;
+      const m = entry.manifold;
+      const bb = m.boundingBox();
+      const height = bb.max[2] - bb.min[2];
+      const plain = (cs: CrossSection) => {
+        try {
+          return cs.toPolygons().map((poly) => poly.map((v) => [v[0], v[1]] as Vec2));
+        } finally {
+          cs.delete();
+        }
+      };
+      if (mode === 'contour') return { contour: plain(m.project()), slices: [], height };
+      const slices: Vec2[][][] = [];
+      const count = Math.min(200, Math.max(1, Math.round(height / Math.max(0.2, step))));
+      const dz = height / count;
+      for (let i = 0; i < count; i++) slices.push(plain(m.slice(bb.min[2] + dz * (i + 0.5))));
+      return { contour: [], slices, height };
     },
 
     clear() {

@@ -267,14 +267,15 @@ remplace `Ctrl`.
 
 | Touches | Action | Disponible dans |
 |---|---|---|
-| `Ctrl + Z` | Annuler la dernière modification | Éditeur et atelier |
-| `Ctrl + Maj + Z` ou `Ctrl + Y` | Rétablir | Éditeur et atelier |
+| `Ctrl + Z` | Annuler la dernière modification | Éditeur, atelier et laser |
+| `Ctrl + Maj + Z` ou `Ctrl + Y` | Rétablir | Éditeur, atelier et laser |
 | `Ctrl + D` | Dupliquer la sélection | Atelier |
 | `Ctrl + G` | Grouper la sélection | Atelier |
 | `Ctrl + Maj + G` | Dégrouper | Atelier |
-| `Suppr` ou `Retour arrière` | Supprimer la sélection (sauf les éléments verrouillés) | Éditeur et atelier |
-| `Échap` | Tout désélectionner | Éditeur et atelier |
-| `Flèches` | Déplacer la sélection de 1 mm (Maj : 10 mm ; Alt + ↑ / ↓ : en hauteur) | Atelier |
+| `Suppr` ou `Retour arrière` | Supprimer la sélection (sauf les éléments verrouillés) | Éditeur, atelier et laser |
+| `Échap` | Tout désélectionner | Éditeur, atelier et laser |
+| `Flèches` | Déplacer la sélection de 1 mm (Maj : 10 mm ; Alt + ↑ / ↓ : en hauteur) | Atelier et laser |
+| `R` | Faire pivoter la pièce sélectionnée d’un quart de tour | Laser |
 
 ## Installer l’application et travailler hors ligne
 

@@ -800,3 +800,336 @@
 .m-ai__body textarea {
   font-size: 16px;
 }
+
+/* ---------- Atelier › Laser ---------- */
+.laser-frame {
+  display: flex;
+}
+.laser-canvas {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 16px;
+  background-color: var(--viewer-bg);
+  background-image: linear-gradient(var(--viewer-grid) 1px, transparent 1px), linear-gradient(90deg, var(--viewer-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.laser-canvas svg {
+  display: block;
+  flex: none;
+}
+.laser-canvas text {
+  font-family: var(--font-ui);
+}
+.laser-piece {
+  cursor: grab;
+  touch-action: none;
+}
+.laser-piece:active {
+  cursor: grabbing;
+}
+.laser-cut {
+  fill: transparent;
+  stroke: #d7263d;
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+.laser-piece.is-selected .laser-cut {
+  fill: #f59e3d2e;
+}
+.laser-score {
+  fill: none;
+  stroke: #2f6fe0;
+  stroke-width: 1.2px;
+  stroke-dasharray: 5 3;
+  vector-effect: non-scaling-stroke;
+}
+.laser-engrave {
+  fill: #3b2617;
+}
+.laser-selection {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5px;
+  stroke-dasharray: 6 4;
+  vector-effect: non-scaling-stroke;
+}
+.laser-dim {
+  fill: var(--accent);
+  font-weight: 600;
+}
+.laser-note {
+  fill: var(--text-3);
+}
+.laser-origin {
+  fill: var(--accent);
+}
+.laser-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  color: var(--text-3);
+  font-size: 13px;
+}
+.laser-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.laser-section h2.eyebrow {
+  margin: 0;
+}
+.laser-model {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+}
+.piece-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.piece-item {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--touch);
+  padding: 0 12px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.piece-item[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft-bg);
+  font-weight: 600;
+}
+.piece-item__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.piece-item__size {
+  flex: none;
+  color: var(--text-3);
+  font-size: 13px;
+  font-weight: 400;
+}
+.laser-op {
+  gap: 10px;
+}
+.laser-swatch {
+  flex: none;
+  width: 28px;
+}
+.laser-swatch--cut {
+  height: 0;
+  border-top: 3px solid #e5484d;
+}
+.laser-swatch--score {
+  height: 0;
+  border-top: 2px dashed #4c8dff;
+}
+.laser-swatch--engrave {
+  height: 10px;
+  border-radius: 2px;
+  background: var(--text);
+}
+.laser-op__label {
+  flex: 1;
+}
+.laser-op__color {
+  color: var(--text-3);
+  font-size: 12px;
+}
+.laser-add {
+  justify-content: flex-start;
+}
+.laser-add.is-highlight {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft-border);
+}
+.laser-from3d,
+.laser-item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.laser-from3d {
+  padding: 14px;
+}
+.laser-item {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.laser-export {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.laser-sheet-size {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.laser-sheet-size .select {
+  width: auto;
+  min-height: 40px;
+}
+.btn--danger {
+  color: var(--danger);
+}
+.page-loading {
+  padding: 32px;
+  color: var(--text-3);
+}
+
+/* Machine laser (en-tête) */
+.machine-select {
+  position: relative;
+}
+.machine-select > summary {
+  list-style: none;
+}
+.machine-select > summary::-webkit-details-marker {
+  display: none;
+}
+.machine-select__button {
+  gap: 10px;
+  min-height: 44px;
+}
+.machine-select__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.2;
+}
+.machine-select__label {
+  max-width: 150px;
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.machine-select__value {
+  max-width: 260px;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.machine-select__panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 30;
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  box-shadow: 0 12px 32px #000a;
+}
+
+/* Laser sur téléphone */
+.m-laser__sheet {
+  position: relative;
+  height: 300px;
+  display: flex;
+  background: var(--viewer-bg);
+}
+.m-laser__sheet .laser-canvas {
+  padding: 10px;
+}
+.m-laser__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.m-laser__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px;
+}
+.m-laser__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.m-laser .input,
+.m-laser .select,
+.m-laser .textarea {
+  font-size: 16px;
+}
+/* En-tête de l'atelier sur téléphone : la bascule à trois modes suffit, le titre s'efface. */
+.mobile-header:has(.segmented--compact) .mobile-header__title {
+  display: none;
+}
+
+/* Galerie : impression 3D / découpe laser */
+.fab-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.fab-head > span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fab-switch > button {
+  gap: 8px;
+}
+.model-card__badge {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--info-bg);
+  color: var(--info);
+  font-size: 12px;
+  font-weight: 600;
+}
+.laser-sources {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.laser-sources__title {
+  margin: 8px 0 0;
+  font-family: var(--font-title);
+  font-size: 20px;
+  font-weight: 600;
+}
+.laser-sources__sub {
+  margin: 0 0 8px;
+  color: var(--text-3);
+}
+.laser-sources__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
