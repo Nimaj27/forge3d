@@ -65,6 +65,10 @@ export const laserTextSchema = z.object({
   thicken: z.number().min(0).max(2).default(0.06),
   /** Contour de découpe autour du texte, à cette distance (porte-clés « prénom ») */
   outline: z.number().min(0).max(50).optional(),
+  /** Forme du contour : épouse les lettres, ou rectangle arrondi autour du texte */
+  outlineShape: z.enum(['contour', 'rect']).default('contour'),
+  /** Anneau d'accroche à gauche du contour (diamètre extérieur, diamètre du trou) */
+  ring: z.object({ outer: z.number().min(4).max(60), hole: z.number().min(1).max(40) }).optional(),
 });
 
 /** Logo ou dessin seuillé (noir / blanc), gravé ou découpé. */

@@ -99,6 +99,7 @@ export function createLaserEngine(wasm: ManifoldToplevel, deps: { fonts: FontLib
     let engrave = piece.engrave.length ? arena.track(new CrossSection(piece.engrave as MVec2[][], 'EvenOdd')) : null;
     const score: Polyline[] = piece.score.map((l) => ({ points: l.points.map((p) => [p[0], p[1]] as Point2), closed: l.closed }));
     let hasText = false;
+    const ringHoles: CrossSection[] = [];
 
     for (const item of piece.items) {
       if (item.kind === 'text') {
@@ -124,7 +125,38 @@ export function createLaserEngine(wasm: ManifoldToplevel, deps: { fonts: FontLib
         if (item.op === 'cut') cut = add(cut, cs, arena);
         else if (item.op === 'engrave') engrave = add(engrave, cs, arena);
         else for (const poly of plainPolygons(cs)) score.push({ points: poly, closed: true });
-        if (item.outline && item.outline > 0) cut = add(cut, arena.track(cs.offset(item.outline, 'Round', 2, 48)), arena);
+        if (item.outline && item.outline > 0) {
+          const tb = cs.bounds();
+          const m = item.outline;
+          const shape =
+            item.outlineShape === 'rect'
+              ? arena.track(
+                  arena
+                    .track(
+                      new CrossSection(
+                        [
+                          [
+                            [tb.min[0], tb.min[1]],
+                            [tb.max[0], tb.min[1]],
+                            [tb.max[0], tb.max[1]],
+                            [tb.min[0], tb.max[1]],
+                          ],
+                        ],
+                        'NonZero',
+                      ),
+                    )
+                    .offset(m, 'Round', 2, 48),
+                )
+              : arena.track(cs.offset(m, 'Round', 2, 48));
+          cut = add(cut, shape, arena);
+          if (item.ring) {
+            // anneau collé au bord gauche du contour, trou au centre de l'anneau
+            const R = item.ring.outer / 2;
+            const center: Point2 = [tb.min[0] - m - 0.2 * R, (tb.min[1] + tb.max[1]) / 2];
+            cut = add(cut, arena.track(arena.track(CrossSection.circle(R, 48)).translate(center)), arena);
+            ringHoles.push(arena.track(arena.track(CrossSection.circle(Math.min(item.ring.hole, item.ring.outer - 2) / 2, 32)).translate(center)));
+          }
+        }
       } else {
         if (!deps.decodeImage) {
           warnings.push('Image : décodage indisponible.');
@@ -149,6 +181,7 @@ export function createLaserEngine(wasm: ManifoldToplevel, deps: { fonts: FontLib
     }
 
     if (cut && piece.holes.length) cut = arena.track(cut.subtract(arena.track(new CrossSection(piece.holes as MVec2[][], 'NonZero'))));
+    for (const hole of ringHoles) if (cut) cut = arena.track(cut.subtract(hole));
     if (cut) cut = arena.track(cut.simplify(0.001));
     if (cut?.isEmpty()) cut = null;
     if (engrave?.isEmpty()) engrave = null;
@@ -407,10 +440,14 @@ export function createLaserEngine(wasm: ManifoldToplevel, deps: { fonts: FontLib
     return checks;
   }
 
-  /** Surface perdue par une « ouverture » (érosion puis dilatation) : les parties plus fines que `width`. */
+  /**
+   * Surface perdue par une « ouverture » (érosion puis dilatation) : les parties plus fines que
+   * `width`. Joints en onglet à limite élevée : les pointes (étoile, jusqu'à ~12°) sont reconstruites
+   * et ne comptent pas comme des détails fragiles ; seules les bandes trop étroites disparaissent.
+   */
   function lostByOpening(cs: CrossSection, width: number, arena: Arena): number {
-    const eroded = arena.track(cs.offset(-width / 2, 'Miter', 2));
-    const opened = arena.track(eroded.offset(width / 2, 'Miter', 2));
+    const eroded = arena.track(cs.offset(-width / 2, 'Miter', 10));
+    const opened = arena.track(eroded.offset(width / 2, 'Miter', 10));
     return Math.max(0, cs.area() - opened.area());
   }
 
