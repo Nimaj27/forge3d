@@ -6,6 +6,8 @@
  * Toutes les mesures sont en millimètres, les angles en degrés.
  */
 import { z } from 'zod';
+import { FONT_IDS } from './fonts';
+import { laserDesignSchema } from './laser';
 
 // ---------------------------------------------------------------------------
 // Briques de base
@@ -73,16 +75,8 @@ export const tubeParamsSchema = z.object({
   segments: segmentsSchema.default(64),
 });
 
-export const FONT_IDS = ['classique', 'moderne', 'sport', 'robuste'] as const;
-export type FontId = (typeof FONT_IDS)[number];
-
-/** Polices embarquées (public/fonts) : libellé affiché et fichier TTF. */
-export const FONT_INFO: Record<FontId, { label: string; file: string }> = {
-  classique: { label: 'Cinzel Black (classique)', file: 'Cinzel-Black.ttf' },
-  moderne: { label: 'Inter Bold (moderne)', file: 'Inter-Bold.ttf' },
-  sport: { label: 'Bebas Neue (sport)', file: 'BebasNeue-Regular.ttf' },
-  robuste: { label: 'Roboto Slab Bold (robuste)', file: 'RobotoSlab-Bold.ttf' },
-};
+// Polices embarquées : définies dans fonts.ts (partagé avec le design laser), réexportées ici.
+export { FONT_IDS, FONT_INFO, type FontId } from './fonts';
 
 export const textParamsSchema = z.object({
   /** Texte ; « \n » sépare les lignes */
@@ -278,6 +272,9 @@ export const sceneSchema = z.object({
       params: z.record(z.string(), z.unknown()),
     })
     .optional(),
+
+  /** Design de découpe laser (Atelier › Laser), sauvegardé avec le projet */
+  laser: laserDesignSchema.optional(),
 });
 
 export type Transform = z.output<typeof transformSchema>;

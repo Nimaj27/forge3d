@@ -62,7 +62,9 @@ function currentPrinter(): Printer {
 export async function loadTemplate(id: string): Promise<boolean> {
   const def = getTemplate(id);
   if (!def) return false;
-  useSceneStore.getState().setScene(def.build(def.defaults, currentPrinter()), { keepHistory: true });
+  // le design laser du projet est conservé
+  const laser = useSceneStore.getState().scene.laser;
+  useSceneStore.getState().setScene({ ...def.build(def.defaults, currentPrinter()), ...(laser ? { laser } : {}) }, { keepHistory: true });
   useCurrentProject.getState().setId(null);
   return true;
 }

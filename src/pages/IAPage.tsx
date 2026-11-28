@@ -64,7 +64,10 @@ export function IAPage() {
     setImage(null);
     const result = await useAiStore.getState().send({ prompt: text, image: img, printer: { id: printer.id, bed: printer.bed } });
     // la scène générée devient la scène ouverte (annulable dans l'éditeur)
-    if (result) useSceneStore.getState().setScene(result, { keepHistory: true });
+    if (result) {
+      const laser = useSceneStore.getState().scene.laser;
+      useSceneStore.getState().setScene({ ...result, ...(laser ? { laser } : {}) }, { keepHistory: true });
+    }
   };
 
   const attach = async (file: File | undefined) => {

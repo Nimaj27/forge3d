@@ -31,7 +31,8 @@ export interface GenerateOutput {
 
 const toolInputSchema = z.object({
   summary: z.string().max(600),
-  scene: sceneSchema,
+  // l'IA décrit des objets 3D : le design laser n'entre pas dans le schéma de l'outil
+  scene: sceneSchema.omit({ laser: true }),
 });
 
 /** Outil `build_scene` : son schéma d'entrée est généré à partir du schéma zod de la Scène. */

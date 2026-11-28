@@ -6,17 +6,18 @@
 import * as Comlink from 'comlink';
 import Module from 'manifold-3d';
 import wasmUrl from 'manifold-3d/manifold.wasm?url';
+import type { LaserDesign } from '../../shared/laser';
 import type { Loop, Part, SceneObject, Vec3 } from '../../shared/scene';
+import type { LaserMachine } from '../laser/types';
 import { createBuilders } from './builders';
 import { createEngine } from './engine';
+import { createLaserEngine } from './laser';
 import type { MeshData } from './types';
 
-const enginePromise = (async () => {
+const enginesPromise = (async () => {
   const wasm = await Module({ locateFile: () => wasmUrl });
   wasm.setup();
-  return createEngine(
-    wasm,
-    createBuilders({
+  const builders = createBuilders({
       loadFont: async (file) => {
         const res = await fetch(`/fonts/${file}`);
         if (!res.ok) throw new Error(`Police introuvable : ${file}`);
@@ -40,9 +41,13 @@ const enginePromise = (async () => {
         for (let i = 0; i < data.length; i++) data[i] = Math.round(0.299 * rgba[i * 4] + 0.587 * rgba[i * 4 + 1] + 0.114 * rgba[i * 4 + 2]);
         return { width: w, height: h, data };
       },
-    }),
-  );
+    });
+  return {
+    engine: createEngine(wasm, builders),
+    laser: createLaserEngine(wasm, { fonts: builders.fonts, decodeImage: builders.decodeImage }),
+  };
 })();
+const enginePromise = enginesPromise.then((e) => e.engine);
 
 function transferables(mesh: MeshData | null | undefined): Transferable[] {
   return mesh ? [mesh.positions.buffer, mesh.normals.buffer, mesh.indices.buffer] : [];
@@ -75,8 +80,18 @@ const api = {
   async shellSketch(loops: Loop[], thickness: number, mode: 'revolve' | 'extrude') {
     return (await enginePromise).shellSketch(loops, thickness, mode);
   },
+  /** Contour vu de dessus ou tranches d'une pièce 3D (passage au laser) */
+  async outlinePart(part: Part, mode: 'contour' | 'tranches', step: number) {
+    return (await enginePromise).outlinePart(part, mode, step);
+  },
+  /** Design laser → géométrie placée, vérifications et statistiques */
+  async prepareLaser(design: LaserDesign, machine?: LaserMachine) {
+    return (await enginesPromise).laser.prepare(design, machine);
+  },
   async clear() {
-    (await enginePromise).clear();
+    const { engine, laser } = await enginesPromise;
+    engine.clear();
+    laser.clear();
   },
 };
 

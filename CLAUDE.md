@@ -32,6 +32,8 @@ Brief complet et maquettes validées : `docs/brief/` (référence visuelle : `do
 
 ```
 shared/scene.ts        Schéma zod de la Scène (source de vérité unique, partagé app + functions)
+shared/laser.ts        Schéma du design laser (Scene.laser : planche, pièces, opérations)
+shared/fonts.ts        Liste des polices (partagée app + functions)
 src/geometry/          Moteur géométrique manifold-3d (exécuté dans un Web Worker via Comlink)
 src/viewer/            Aperçu 3D react-three-fiber (repère Z vers le haut, plateau, grille)
 src/store/             États Zustand (scène + annuler/rétablir, réglages persistés)
@@ -41,6 +43,8 @@ src/components/        Composants d'interface (en-tête, navigation, icônes SVG
 src/firebase/          Initialisation Firebase (config lue depuis /__/firebase/init.json), auth Google
 src/sketch/            Croquis 2D (modèle éditable, canevas SVG, import SVG/DXF)
 src/atelier/           Atelier Formes (affichage par objet, gizmo, grouper/aligner/miroir)
+src/laser/             Découpe laser : modèles, agencement, export SVG/DXF, continuité 2D/3D
+                       (géométrie dans src/geometry/laser.ts, côté worker)
 src/ai/                Conversation avec l'IA (appel de la Cloud Function)
 src/projects/          Projets : IndexedDB, Firestore, fichiers .forge3d.json
 functions/             Cloud Function `generateScene` (IA, europe-west1, Node 22)
@@ -55,6 +59,7 @@ Règles clés :
 - **Tout passe par la Scène** (`shared/scene.ts`). L'IA ne renvoie que du JSON de Scène, jamais de code.
 - **Le thread principal ne calcule jamais de géométrie** : tout passe par le worker (`src/geometry/worker.ts`).
 - Repère : X largeur, Y profondeur, **Z hauteur** ; l'origine d'un objet est le centre de sa base.
+  Exception : le design laser est en mm avec **Y vers le bas** (origine en haut à gauche, comme SVG).
 - Leçons du trophée (brief §4) : pas d'union de faces coplanaires (encastrer les reliefs de 0,5 mm),
   `offset(-0.015)` contre les pincements, `offset(-0.3)` puis `offset(+0.3)` après soustraction,
   texte épaissi de +0,06 mm.

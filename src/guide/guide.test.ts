@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { NAV_ITEMS } from '../components/navItems';
 import { SHORTCUTS } from '../editor/shortcuts';
+import { LASER_TEMPLATE_CATALOG, LASER_TEMPLATES } from '../laser/templates';
 import { TEMPLATE_CATALOG } from '../templates/catalog';
 import { TEMPLATES } from '../templates/registry';
 import { buildGuide, parseChangelog, slug, type GuideInput } from './buildGuide';
@@ -37,6 +38,13 @@ describe('mode d’emploi (MODE_EMPLOI.md)', () => {
     for (const info of TEMPLATE_CATALOG) {
       expect(guide).toContain(`### ${info.name}`);
       for (const field of TEMPLATES[info.id].fields) expect(guide).toContain(field.label);
+    }
+  });
+
+  it('liste chaque modèle laser et chacun de ses réglages', () => {
+    for (const info of LASER_TEMPLATE_CATALOG) {
+      expect(guide).toContain(`### ${info.name}`);
+      for (const field of LASER_TEMPLATES[info.id].fields) expect(guide).toContain(field.label);
     }
   });
 

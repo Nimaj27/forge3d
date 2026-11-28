@@ -58,10 +58,19 @@ export function TemplateProperties() {
   );
 }
 
-function TemplateFieldInput({ field: f, value }: { field: TemplateField<Params>; value: unknown }) {
+/** Un champ de réglage de modèle (3D ou laser) ; `onSet` reçoit les réglages modifiés. */
+export function TemplateFieldInput({
+  field: f,
+  value,
+  onSet = updateTemplateParams,
+}: {
+  field: TemplateField<Params>;
+  value: unknown;
+  onSet?: (patch: Params) => void;
+}) {
   const id = useId();
   const fileRef = useRef<HTMLInputElement>(null);
-  const set = (v: unknown) => updateTemplateParams({ [f.key]: v });
+  const set = (v: unknown) => onSet({ [f.key]: v });
   const unit = f.unit ?? '';
   switch (f.type) {
     case 'text':
@@ -151,7 +160,7 @@ function TemplateFieldInput({ field: f, value }: { field: TemplateField<Params>;
                 const bmp = await createImageBitmap(file);
                 const ratio = bmp.height / bmp.width;
                 bmp.close();
-                updateTemplateParams({ [f.key]: src, ...(f.key === 'image' ? { ratio } : {}) });
+                onSet({ [f.key]: src, ...(f.key === 'image' ? { ratio } : {}) });
               } catch (err) {
                 toast(err instanceof Error ? err.message : 'Image illisible', 'error');
               }

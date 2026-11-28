@@ -12,6 +12,7 @@ import {
   importProjectFile,
   listProjects,
   loadProject,
+  projectRoute,
   readAutosave,
   saveProject,
   useCurrentProject,
@@ -81,9 +82,9 @@ export function ProjetsPage() {
           </span>
         </div>
         <div className="props__row">
-          <button type="button" className="btn btn--primary" onClick={() => navigate('/editeur')}>
-            <Icon name="pencil" />
-            Ouvrir dans l’éditeur
+          <button type="button" className="btn btn--primary" onClick={() => navigate(projectRoute(scene))}>
+            <Icon name={projectRoute(scene) === '/editeur' ? 'pencil' : 'laser'} />
+            {projectRoute(scene) === '/editeur' ? 'Ouvrir dans l’éditeur' : 'Ouvrir dans l’atelier laser'}
           </button>
           {user && (
             <button
@@ -127,7 +128,7 @@ export function ProjetsPage() {
                 useSceneStore.getState().setScene(imported, { keepHistory: true });
                 setCurrentId(null);
                 toast(`« ${imported.name} » importé.`, 'success');
-                navigate('/editeur');
+                navigate(projectRoute(imported));
               });
             }}
           />
@@ -155,9 +156,10 @@ export function ProjetsPage() {
                       disabled={busy}
                       onClick={() =>
                         run(async () => {
-                          useSceneStore.getState().setScene(await loadProject(p.id), { keepHistory: true });
+                          const loaded = await loadProject(p.id);
+                          useSceneStore.getState().setScene(loaded, { keepHistory: true });
                           setCurrentId(p.id);
-                          navigate('/editeur');
+                          navigate(projectRoute(loaded));
                         })
                       }
                     >

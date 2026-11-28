@@ -206,6 +206,33 @@ Format : date — décision — raison. Les écarts au brief ou aux maquettes so
 - Pas de régénération automatique par un commit de la CI : un commit de robot sur `main` ajouterait
   des droits d'écriture et des conflits possibles ; le test suffit à garantir la cohérence.
 
+## 2026-11-27 — Découpe laser (1.2.0)
+
+- **Besoin** : préparer, dans la continuité de Forge3D, des fichiers pour les lasers CO2 d'un fablab
+  (contrôleur de type TopWisdom, logiciel du fablab : LightBurn ou équivalent).
+- **Le design laser vit dans la Scène** (`Scene.laser`, schéma `shared/laser.ts`) : enregistré,
+  annulable et exporté avec le projet comme le reste. L'IA n'y touche pas
+  (`sceneSchema.omit({ laser: true })` dans l'outil de la Cloud Function).
+- **Repère laser : mm, Y vers le bas**, origine en haut à gauche (convention SVG et des logiciels
+  laser). Le passage en 3D (vue « Monté en 3D ») retourne Y puis applique rotation et position de
+  l'assemblage.
+- **Formats** : SVG en mm avec les couleurs standard (rouge découpe, bleu trait, noir surface) et
+  DXF R12 (le plus largement relu) avec un calque par opération. Ordre : gravure de surface, trait,
+  découpe, pour que les pièces ne bougent pas avant d'être gravées.
+- **Géométrie dans le worker** (manifold `CrossSection`) : textes, logos, formes, trous,
+  compensation du trait `offset(trait/2)`, contrôles (chevauchement par aire d'intersection,
+  espacement, détails fins par ouverture morphologique). Agencement : placement « en bas à
+  gauche » sur rectangles englobants avec rotation de 90°.
+- **Boîte à encoches** : nombre impair d'encoches par arête, le fond garde les tenons ; validée par
+  un test 3D (union des pièces = somme des volumes = volume de la coque, sans recouvrement).
+- **Machine par défaut** « Laser CO2 du fablab » 600 × 400 mm, **à vérifier** sur la plaque de la
+  machine : modifiable et mémorisée sur l'appareil.
+- **Écarts à la maquette** : pas d'export PDF (SVG et DXF suffisent aux logiciels laser), pas de
+  couvercle coulissant (le couvercle posé avec cale couvre l'usage), pas d'estimation de durée (elle
+  dépend de la machine et des réglages de puissance), zoom par paliers au lieu du zoom libre.
+- Sans projet laser, l'atelier laser s'ouvre sur la boîte à encoches, pour montrer immédiatement un
+  exemple complet.
+
 ## 2026-11-20 — IA réservée au propriétaire (1.1.0)
 
 - **Besoin** : l'application est publique, mais l'IA consomme la clé Anthropic du propriétaire.
