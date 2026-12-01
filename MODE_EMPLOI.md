@@ -2,7 +2,7 @@
 
 # Forge3D — Mode d’emploi
 
-**Version 1.2.0** · mis à jour le 27 novembre 2026 · https://forge3d.web.app
+**Version 1.2.1** · mis à jour le 1 décembre 2026 · https://forge3d.web.app
 
 Forge3D crée des fichiers **STL** prêts à imprimer en 3D, directement dans le navigateur, sur
 ordinateur comme sur téléphone. Toutes les mesures sont en **millimètres**.
@@ -358,6 +358,15 @@ l’enregistrement en ligne. Les mises à jour s’installent automatiquement.
 
 ## Nouveautés
 
+### Version 1.2.1 (1 décembre 2026)
+
+**Corrigé**
+
+- L’aperçu 3D pouvait rester vide avec l’erreur « Cannot pass deleted object… » (par exemple sur
+  la plaque gravée, quand les polices se chargeaient lentement) : deux calculs simultanés
+  construisaient la même forme et le second libérait celle que le premier utilisait. Même défaut
+  corrigé pour les pièces de plus de 150 formes et les designs laser de plus de 120 pièces.
+
 ### Version 1.2.0 (27 novembre 2026)
 
 **Ajouté**
@@ -406,32 +415,6 @@ l’enregistrement en ligne. Les mises à jour s’installent automatiquement.
 
 - Les raccourcis clavier sont décrits dans une liste unique, utilisée par le clavier et par le mode
   d’emploi.
-
-### Version 1.0.0 (20 novembre 2026)
-
-Première version complète de Forge3D (jalons J0 à J7).
-
-**Ajouté**
-
-- Tests de bout en bout Playwright : galerie → porte-clés → STL, trophée (pauses 7,8 / 8,2 /
-  58,2 mm), atelier (cube + trou), croquis (révolution → scène), IA non configurée, export de
-  projet ; sur ordinateur (1440 px) et téléphone (390 px), exécutés en CI.
-- Audit d'accessibilité axe (WCAG 2 A/AA) sur les 6 écrans : aucune violation grave.
-- Test de performance : chaque modèle courant se calcule en moins de 300 ms (plaque 63 ms,
-  porte-clés 25 ms, image 71 ms ; trophée complet ≈ 360 ms).
-- README final : mise en ligne sans installation, réglages, vérifications automatiques ;
-  démarrage possible avec le forfait gratuit Spark (sans IA), puis activation de l'IA en Blaze.
-
-**Modifié**
-
-- Chargement à la demande des écrans : le premier affichage ne charge plus que 282 Ko de
-  JavaScript (au lieu de 1,5 Mo) ; le moteur 3D arrive avec l'éditeur.
-
-**Corrigé**
-
-- Bandes de boutons défilantes du téléphone accessibles au clavier.
-- Workflow CI refusé par GitHub, aucune exécution ne démarrait : `hashFiles` interdit dans la
-  condition d'un job (tests de bout en bout) et nom d'étape contenant « : » non entre guillemets.
 
 L’historique complet des versions est dans [CHANGELOG.md](CHANGELOG.md).
 

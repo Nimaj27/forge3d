@@ -7,6 +7,15 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [1.2.1] — 2026-12-01
+
+### Corrigé
+
+- L’aperçu 3D pouvait rester vide avec l’erreur « Cannot pass deleted object… » (par exemple sur
+  la plaque gravée, quand les polices se chargeaient lentement) : deux calculs simultanés
+  construisaient la même forme et le second libérait celle que le premier utilisait. Même défaut
+  corrigé pour les pièces de plus de 150 formes et les designs laser de plus de 120 pièces.
+
 ## [1.2.0] — 2026-11-27
 
 ### Ajouté
