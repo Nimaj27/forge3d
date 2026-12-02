@@ -2,7 +2,7 @@
 
 # Forge3D — Mode d’emploi
 
-**Version 1.2.1** · mis à jour le 1 décembre 2026 · https://forge3d.web.app
+**Version 1.3.0** · mis à jour le 2 décembre 2026 · https://forge3d.web.app
 
 Forge3D crée des fichiers **STL** prêts à imprimer en 3D, directement dans le navigateur, sur
 ordinateur comme sur téléphone. Toutes les mesures sont en **millimètres**.
@@ -56,13 +56,14 @@ l’éditeur s’ouvre quand vous choisissez un modèle.
 
 ### Imprimantes
 
-| Imprimante | Volume d’impression (X × Y × Z) |
-|---|---|
-| Flashforge Adventurer 5M Pro (par défaut) | 220 × 220 × 220 mm |
-| Bambu Lab A1 | 256 × 256 × 256 mm |
-| Bambu Lab A1 mini | 180 × 180 × 180 mm |
-| Prusa MK4 | 250 × 210 × 220 mm |
-| Personnalisée | volume que vous saisissez |
+| Imprimante | Volume d’impression (X × Y × Z) | Avec les deux buses |
+|---|---|---|
+| Flashforge Adventurer 5M Pro (par défaut) | 220 × 220 × 220 mm | — |
+| Bambu Lab A1 | 256 × 256 × 256 mm | — |
+| Bambu Lab A1 mini | 180 × 180 × 180 mm | — |
+| Bambu Lab X2D | 256 × 256 × 260 mm | 235,5 × 256 × 256 mm |
+| Prusa MK4 | 250 × 210 × 220 mm | — |
+| Personnalisée | volume que vous saisissez | — |
 
 Le choix est mémorisé sur l’appareil. **Personnalisée** permet de saisir le volume d’impression de
 n’importe quelle autre imprimante.
@@ -148,6 +149,30 @@ avec un seul extrudeur :
 3. Dans votre logiciel de découpe, ajoutez une pause (ou un changement de filament) à chacune de ces
    hauteurs. Le fichier `LISEZMOI.txt` du projet téléchargé les rappelle.
 
+### Plusieurs couleurs avec un module multicolore (AMS)
+
+Avec un module qui change de filament tout seul (AMS de Bambu Lab, sur la **Bambu Lab X2D** par
+exemple), ouvrez **Imprimante et filaments** (le bouton de l’imprimante, en haut de l’écran ; sur
+téléphone, l’onglet **Impression**) :
+
+1. Choisissez l’imprimante et activez **Module multicolore (AMS)**.
+2. Indiquez la bobine de chaque emplacement : couleur, nom et matière. **Ajouter un AMS** ajoute
+   4 emplacements. Ce réglage est mémorisé sur l’appareil.
+
+Le bandeau **Couleurs** propose alors deux façons de colorer chaque pièce :
+
+- **Par élément** : chaque élément reçoit un filament, choisi dans ses propriétés (section
+  **Filament**). Sur un modèle, sélectionnez l’élément dans la liste de gauche. Le carré de couleur
+  de la liste indique son filament ; les trous n’en ont pas. Là où deux éléments se touchent, le plus
+  bas dans la liste garde sa couleur (un texte encastré dans une plaque reste visible). Le texte, le
+  cadre et le logo des modèles sont réglés sur le filament 2.
+- **Par hauteur** : comme les couleurs par couche, mais chaque tranche prend un emplacement de l’AMS
+  et le changement de filament se fait tout seul, sans pause.
+
+Le bandeau donne le poids de filament de chaque couleur. Les vérifications contrôlent que chaque
+emplacement utilisé existe et, sur une imprimante à deux buses comme la X2D, que la pièce reste dans
+la largeur commune aux deux buses (235,5 mm).
+
 ### Exporter
 
 - **Exporter le STL** (ou *Exporter bouclier.stl + socle.stl* quand il y a plusieurs pièces) : un
@@ -155,6 +180,9 @@ avec un seul extrudeur :
   dans une archive `.zip`.
 - **Télécharger le projet (.zip)** : les STL, le projet modifiable (`.forge3d.json`) et un fichier
   `LISEZMOI.txt` avec les notes d’impression (hauteur de couche, pauses de couleur).
+- Avec un module multicolore activé, l’action principale devient **Exporter le 3MF** : un seul
+  fichier pour Bambu Studio, où chaque couleur est une partie déjà reliée à son emplacement de l’AMS.
+  **STL par couleur (.zip)** donne un STL par couleur et par pièce.
 
 ## L’atelier : modéliser avec des formes
 
@@ -330,6 +358,19 @@ couvercle »…) : l’IA propose un modèle 3D modifiable, que vous pouvez affi
 4. Si le projet comporte des **pauses**, ajoutez une pause (ou un changement de filament) à chaque
    hauteur indiquée **Pause à … mm**.
 
+### Avec le 3MF et un AMS (Bambu Studio)
+
+1. Dans Bambu Studio, synchronisez les filaments avec l’AMS de l’imprimante : les emplacements 1, 2,
+   3… correspondent à ceux réglés dans Forge3D.
+2. Ouvrez le fichier `.3mf` exporté. Bambu Studio signale qu’il ne vient pas de Bambu Lab et ne
+   charge que la géométrie et les couleurs : c’est normal, vos réglages d’imprimante restent ceux de
+   Bambu Studio.
+3. Chaque pièce apparaît comme un objet composé d’une partie par couleur, chacune déjà sur son
+   filament. Tranchez et lancez l’impression : l’AMS change de filament tout seul.
+
+Avec les **STL par couleur**, importez tous les fichiers d’une pièce en même temps, acceptez de les
+charger comme **un seul objet à plusieurs parties**, puis choisissez le filament de chaque partie.
+
 ## Raccourcis clavier
 
 Les raccourcis ne s’appliquent pas pendant la saisie dans un champ de texte. Sur Mac, `Cmd`
@@ -357,6 +398,29 @@ Après une première visite, l’application fonctionne **sans connexion interne
 l’enregistrement en ligne. Les mises à jour s’installent automatiquement.
 
 ## Nouveautés
+
+### Version 1.3.0 (2 décembre 2026)
+
+**Ajouté**
+
+- **Bambu Lab X2D** dans la liste des imprimantes : 256 × 256 × 260 mm, et 235,5 × 256 × 256 mm
+  avec les deux buses.
+- **Module multicolore (AMS)** : panneau **Imprimante et filaments** (bouton de l’imprimante ; sur
+  téléphone, onglet Impression) pour activer l’AMS et décrire la bobine de chaque emplacement
+  (couleur, nom, matière), jusqu’à 4 AMS. Réglage mémorisé sur l’appareil.
+- **Couleurs par élément** : chaque élément reçoit un filament (section **Filament** de ses
+  propriétés, carré de couleur dans la liste). Là où deux éléments se touchent, le plus bas dans la
+  liste garde sa couleur. Aperçu 3D en couleurs et poids de filament de chaque couleur.
+- **Couleurs par hauteur avec l’AMS** : chaque tranche prend un emplacement, sans pause.
+- **Export 3MF pour Bambu Studio** : un fichier, chaque pièce composée d’une partie par couleur déjà
+  reliée à son emplacement de l’AMS. Et **STL par couleur (.zip)**.
+- Vérifications : emplacements utilisés présents dans l’AMS, largeur imprimable avec les deux buses.
+- Modèles : le texte, le cadre et le logo de la plaque gravée et du porte-clés sont réglés sur le
+  filament 2 quand on colore par élément.
+
+**Modifié**
+
+- Changer un réglage d’un modèle conserve les couleurs choisies (mode, filament de chaque élément).
 
 ### Version 1.2.1 (1 décembre 2026)
 
@@ -394,27 +458,6 @@ l’enregistrement en ligne. Les mises à jour s’installent automatiquement.
 - **Mes projets** ouvre un projet uniquement laser dans l’atelier laser.
 - Charger un modèle 3D, créer avec l’IA ou repartir d’une scène vide conserve le design laser du
   projet.
-
-### Version 1.1.0 (20 novembre 2026)
-
-**Ajouté**
-
-- **Mode d’emploi** (`MODE_EMPLOI.md`) : prise en main, chaque écran, couleurs et pauses, impression,
-  raccourcis clavier, installation hors ligne et réglages détaillés de chaque modèle. Il se met à
-  jour avec l’application : les listes (modèles, réglages, imprimantes, formes, outils, raccourcis)
-  sont tirées du code et les nouveautés de ce journal.
-- **IA réservée** : l’IA, qui utilise la clé Anthropic du propriétaire du site, n’est accessible
-  qu’aux adresses Google listées dans le secret GitHub `AI_ALLOWED_EMAILS` (vérification côté
-  serveur, liste vide = IA fermée). Les autres visiteurs utilisent librement le reste de
-  l’application ; la page IA leur affiche « IA réservée » dès la connexion.
-
-**Modifié**
-
-- La page IA vérifie dès la connexion si l’IA est disponible (non configurée, réservée) au lieu
-  d’attendre une première demande.
-
-- Les raccourcis clavier sont décrits dans une liste unique, utilisée par le clavier et par le mode
-  d’emploi.
 
 L’historique complet des versions est dans [CHANGELOG.md](CHANGELOG.md).
 

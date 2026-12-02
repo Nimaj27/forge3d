@@ -5,8 +5,9 @@
 import { useMemo } from 'react';
 import { Box3, Matrix4, Vector3 } from 'three';
 import type { Part, Scene, Vec3 } from '../../shared/scene';
-import { usePartEvaluations, usePartReports } from '../geometry/useEvaluation';
-import type { Bounds, CheckFix, CheckLevel, PartEvaluation, PartReport } from '../geometry/types';
+import { useColorRegions, usePartEvaluations, usePartReports } from '../geometry/useEvaluation';
+import type { Bounds, CheckFix, CheckLevel, PartColorRegions, PartEvaluation, PartReport } from '../geometry/types';
+import { bandPalette, colorsByObject, colorSplit, slotColor } from '../lib/filaments';
 import { colorBands, pauseHeights } from '../lib/layers';
 import { useSettings } from '../store/settingsStore';
 import { matrixToTransform, transformToMatrix } from '../viewer/math';
@@ -22,12 +23,17 @@ export interface SceneView {
   checking: boolean;
   /** Niveau global : erreur > avertissement > ok */
   status: CheckLevel;
+  /** Volumes de chaque couleur (module multicolore activé) */
+  colorRegions: Record<string, PartColorRegions>;
 }
 
 export function useSceneView(scene: Scene, bed: Vec3): SceneView {
   const { evaluations, busy } = usePartEvaluations(scene.parts);
   const { reports, busy: checking } = usePartReports(scene.parts, bed);
   const filaments = useSettings((s) => s.filaments);
+  const ams = useSettings((s) => s.ams);
+  const splits = useMemo(() => Object.fromEntries(scene.parts.map((p) => [p.id, colorSplit(scene, p, ams)])), [scene, ams]);
+  const colorRegions = useColorRegions(scene.parts, splits);
 
   const items = useMemo(() => {
     const out: ViewerItem[] = [];
@@ -35,7 +41,8 @@ export function useSceneView(scene: Scene, bed: Vec3): SceneView {
       const ev = evaluations[p.id];
       if (!ev || ev.status !== 'ok' || !ev.mesh || !ev.bounds || !ev.printBounds) continue;
       const pauses = pauseHeights(p.colorChanges, scene.firstLayerHeight, scene.layerHeight);
-      const bands = colorBands(pauses, scene.layerHeight, p.colors, filaments);
+      const bands = colorBands(pauses, scene.layerHeight, p.colors, bandPalette(filaments, ams));
+      const regions = colorsByObject(p, ams.enabled) ? colorRegions[p.id] : undefined;
       out.push({
         id: p.id,
         hash: ev.hash,
@@ -45,10 +52,14 @@ export function useSceneView(scene: Scene, bed: Vec3): SceneView {
         printBounds: ev.printBounds,
         breaks: bands.slice(1).map((b) => b.from),
         colors: bands.map((b) => b.color),
+        regions:
+          regions?.status === 'ok'
+            ? regions.regions.map((r) => ({ key: `${regions.hash}:${r.filament}`, mesh: r.mesh, color: slotColor(ams.slots, r.filament) }))
+            : undefined,
       });
     }
     return out;
-  }, [scene.parts, scene.firstLayerHeight, scene.layerHeight, evaluations, filaments]);
+  }, [scene.parts, scene.firstLayerHeight, scene.layerHeight, evaluations, filaments, ams, colorRegions]);
 
   const bounds = useMemo(() => {
     if (!items.length) return null;
@@ -69,7 +80,7 @@ export function useSceneView(scene: Scene, bed: Vec3): SceneView {
     return 'ok';
   }, [reports, checking, scene.parts]);
 
-  return { evaluations, reports, items, bounds, evaluating: busy, checking, status };
+  return { evaluations, reports, items, bounds, evaluating: busy, checking, status, colorRegions };
 }
 
 /** Applique une matrice à tous les objets de premier niveau d'une pièce. */

@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Part, SceneObject, Vec3 } from '../../shared/scene';
 import { geometry, LatestOnly } from './client';
-import type { ObjectEvaluation, PartEvaluation, PartReport } from './types';
+import type { ColorSplit, ObjectEvaluation, PartColorRegions, PartEvaluation, PartReport } from './types';
 
 const EVAL_DEBOUNCE = 60;
 const REPORT_DEBOUNCE = 450;
@@ -100,4 +100,53 @@ export function useObjectEvaluation(obj: SceneObject | null): ObjectEvaluation |
     };
   }, [obj, runner]);
   return result && obj && result.objectId === obj.id ? result : null;
+}
+
+/**
+ * Volumes de chaque couleur des pièces colorées par élément (module multicolore) : aperçu en couleurs
+ * et poids de filament. `splits` : découpage demandé par pièce (absent = pièce non concernée).
+ */
+export function useColorRegions(parts: readonly Part[], splits: Record<string, ColorSplit | undefined>): Record<string, PartColorRegions> {
+  const [regions, setRegions] = useState<Record<string, PartColorRegions>>({});
+  const runners = useRef(new Map<string, LatestOnly<{ part: Part; split: ColorSplit }, PartColorRegions>>());
+  const key = JSON.stringify(splits);
+
+  useEffect(() => {
+    let cancelled = false;
+    const wanted = parts.filter((p) => splits[p.id]);
+    if (!wanted.length) {
+      setRegions({});
+      return;
+    }
+    const timer = setTimeout(async () => {
+      const results = await Promise.all(
+        wanted.map((p) => {
+          let r = runners.current.get(p.id);
+          if (!r) {
+            r = new LatestOnly((input: { part: Part; split: ColorSplit }) => geometry().colorRegions(input.part, input.split));
+            runners.current.set(p.id, r);
+          }
+          return r.run({ part: p, split: splits[p.id]! });
+        }),
+      );
+      if (cancelled) return;
+      setRegions((prev) => {
+        const next: Record<string, PartColorRegions> = {};
+        wanted.forEach((p, i) => {
+          const res = results[i];
+          if (res) next[p.id] = res;
+          else if (prev[p.id]) next[p.id] = prev[p.id];
+        });
+        return next;
+      });
+    }, REPORT_DEBOUNCE / 3);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+    // `key` résume `splits` (recréé à chaque rendu)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parts, key]);
+
+  return regions;
 }

@@ -1,7 +1,14 @@
-/** Barre « Couleurs par couche » : tranches, pauses et couleurs d'une pièce. */
+/**
+ * Bandeau « Couleurs » d'une pièce.
+ * - Sans module multicolore : couleurs par couche, avec une pause pour changer le filament à la main.
+ * - Avec un AMS : couleurs par élément (un filament par élément) ou par hauteur (changements
+ *   automatiques), et filaments utilisés avec leur poids.
+ */
 import { useId, useState } from 'react';
 import type { Part, Scene } from '../../shared/scene';
-import { mm, parseNumber } from '../lib/format';
+import type { PartColorRegions } from '../geometry/types';
+import { filamentGrams, nearestSlot, objectFilament, slotLabel, type AmsSlot } from '../lib/filaments';
+import { formatNumber, mm, parseNumber } from '../lib/format';
 import { colorBands, pauseHeights } from '../lib/layers';
 import { useSettings } from '../store/settingsStore';
 import { Icon } from './Icon';
@@ -28,15 +35,80 @@ interface ColorBarProps {
   height: number | null;
   onChange: (part: Part) => void;
   compact?: boolean;
+  /** Volumes de chaque couleur (module multicolore) */
+  regions?: PartColorRegions;
 }
 
-export function ColorBar({ scene, part, height, onChange, compact }: ColorBarProps) {
+export function ColorBar(props: ColorBarProps) {
+  const ams = useSettings((s) => s.ams);
+  const { part, onChange, compact } = props;
+  if (!ams.enabled) return <HeightColors {...props} />;
+  const byObject = part.colorMode === 'objects';
+  return (
+    <div className={`colorbar colorbar--ams ${compact ? 'colorbar--compact' : ''}`}>
+      <div className="colorbar__head">
+        <span className="colorbar__title">Couleurs</span>
+        <div role="group" aria-label="Façon de colorer" className="segmented segmented--inset segmented--compact">
+          <button type="button" aria-pressed={byObject} onClick={() => onChange({ ...part, colorMode: 'objects' })}>
+            Par élément
+          </button>
+          <button type="button" aria-pressed={!byObject} onClick={() => onChange({ ...part, colorMode: undefined })}>
+            Par hauteur
+          </button>
+        </div>
+        <span className="stage__spacer" />
+        <span className="colorbar__hint">L’AMS change de filament tout seul : aucune pause à surveiller.</span>
+      </div>
+      {byObject ? <ObjectColors {...props} slots={ams.slots} /> : <HeightColors {...props} slots={ams.slots} />}
+    </div>
+  );
+}
+
+/** Filaments utilisés par élément, avec leur poids. */
+function ObjectColors({ part, regions, slots }: ColorBarProps & { slots: AmsSlot[] }) {
+  const used = new Map<number, string[]>();
+  for (const o of part.objects) {
+    if (o.hidden || o.mode === 'hole') continue;
+    const f = objectFilament(o);
+    used.set(f, [...(used.get(f) ?? []), o.name || 'élément']);
+  }
+  const volumes = new Map(regions?.status === 'ok' ? regions.regions.map((r) => [r.filament, r.volume]) : []);
+  const list = [...used.keys()].sort((a, b) => a - b);
+  if (!list.length) return <p className="props__hint">Ajoutez des éléments pour leur choisir un filament.</p>;
+  return (
+    <>
+      <ul className="colorbar__chips" aria-label="Filaments utilisés">
+        {list.map((f) => {
+          const names = used.get(f)!;
+          const slot = slots[f - 1];
+          const v = volumes.get(f);
+          return (
+            <li key={f} className={`filament-chip ${slot ? '' : 'is-missing'}`}>
+              <span className="swatch" style={{ background: slot?.color ?? '#9A9DA2' }} />
+              <strong>{slotLabel(slots, f)}</strong>
+              <span className="filament-chip__meta">
+                {names.slice(0, 2).join(', ')}
+                {names.length > 2 ? '…' : ''}
+                {v !== undefined ? ` · ≈ ${formatNumber(filamentGrams(v, slot?.material), 0)} g` : ''}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="props__hint">Choisissez le filament de chaque élément dans ses propriétés. Là où deux éléments se touchent, le plus bas dans la liste garde sa couleur.</p>
+    </>
+  );
+}
+
+/** Couleurs par hauteur : pauses (sans AMS) ou changements automatiques (avec AMS). */
+function HeightColors({ scene, part, height, onChange, compact, slots }: ColorBarProps & { slots?: AmsSlot[] }) {
   const filaments = useSettings((s) => s.filaments);
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState('');
   const inputId = useId();
+  const auto = !!slots;
   const pauses = pauseHeights(part.colorChanges, scene.firstLayerHeight, scene.layerHeight);
-  const bands = colorBands(pauses, scene.layerHeight, part.colors, filaments);
+  const bands = colorBands(pauses, scene.layerHeight, part.colors, slots ? slots.map((s) => s.color) : filaments);
 
   const setColor = (i: number, color: string) => {
     const colors = bands.map((b) => b.color);
@@ -59,26 +131,47 @@ export function ColorBar({ scene, part, height, onChange, compact }: ColorBarPro
     setAdding(false);
     setDraft('');
   };
+  const range = (b: (typeof bands)[number], i: number) =>
+    i === 0 ? (pauses.length ? `0 → ${mm(b.to, 1)}` : 'sur toute la hauteur') : `à partir de ${mm(b.pauseAt ?? 0, 1)}`;
 
-  return (
-    <div className={`colorbar ${compact ? 'colorbar--compact' : ''}`}>
-      <span className="colorbar__title">Couleurs par couche</span>
+  const body = (
+    <>
+      {!auto && <span className="colorbar__title">Couleurs par couche</span>}
       {bands.map((b, i) => (
         <span key={i} className="colorbar__band">
-          <label className="colorbar__swatch" title="Changer la couleur">
-            <span className="swatch" style={{ background: b.color }} />
-            <input type="color" className="sr-only" value={b.color} onChange={(e) => setColor(i, e.target.value)} aria-label={`Couleur de la tranche ${i + 1}`} />
-          </label>
-          <span>
-            {colorName(b.color, i)}{' '}
-            {i === 0
-              ? pauses.length
-                ? `0 → ${mm(b.to, 1)}`
-                : 'sur toute la hauteur'
-              : `à partir de ${mm(b.pauseAt ?? 0, 1)}`}
-          </span>
+          {slots ? (
+            <>
+              <span className="swatch" style={{ background: b.color }} />
+              <label className="sr-only" htmlFor={`${inputId}-band-${i}`}>
+                Filament de la tranche {i + 1}
+              </label>
+              <select id={`${inputId}-band-${i}`} className="input colorbar__slot" value={nearestSlot(slots, b.color)} onChange={(e) => setColor(i, slots[Number(e.target.value) - 1].color)}>
+                {slots.map((_, k) => (
+                  <option key={k} value={k + 1}>
+                    {slotLabel(slots, k + 1)}
+                  </option>
+                ))}
+              </select>
+              <span>{range(b, i)}</span>
+            </>
+          ) : (
+            <>
+              <label className="colorbar__swatch" title="Changer la couleur">
+                <span className="swatch" style={{ background: b.color }} />
+                <input type="color" className="sr-only" value={b.color} onChange={(e) => setColor(i, e.target.value)} aria-label={`Couleur de la tranche ${i + 1}`} />
+              </label>
+              <span>
+                {colorName(b.color, i)} {range(b, i)}
+              </span>
+            </>
+          )}
           {i > 0 && (
-            <button type="button" className="icon-btn icon-btn--plain colorbar__remove" aria-label={`Supprimer la pause à ${mm(b.pauseAt ?? 0, 1)}`} onClick={() => removePause(i)}>
+            <button
+              type="button"
+              className="icon-btn icon-btn--plain colorbar__remove"
+              aria-label={`Supprimer le changement de couleur à ${mm(b.pauseAt ?? 0, 1)}`}
+              onClick={() => removePause(i)}
+            >
               <Icon name="close" size={14} />
             </button>
           )}
@@ -115,19 +208,20 @@ export function ColorBar({ scene, part, height, onChange, compact }: ColorBarPro
         </form>
       ) : (
         <button type="button" className="btn btn--sm" onClick={() => setAdding(true)}>
-          <Icon name="pause" size={16} />
-          Ajouter une pause
+          <Icon name={auto ? 'palette' : 'pause'} size={16} />
+          {auto ? 'Changer de couleur à une hauteur' : 'Ajouter une pause'}
         </button>
       )}
       {pauses.length > 0 && (
         <span className="colorbar__pauses">
           {pauses.map((p) => (
             <span key={p} className="pill pill--sm">
-              Pause à {mm(p, 1)}
+              {auto ? 'Changement' : 'Pause'} à {mm(p, 1)}
             </span>
           ))}
         </span>
       )}
-    </div>
+    </>
   );
+  return auto ? <div className="colorbar__bands">{body}</div> : <div className={`colorbar ${compact ? 'colorbar--compact' : ''}`}>{body}</div>;
 }

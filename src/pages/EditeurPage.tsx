@@ -4,10 +4,13 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { newId, type Part } from '../../shared/scene';
+import { KIND_LABELS, newId, type Part, type SceneObject } from '../../shared/scene';
 import { ChecksPanel, StatusPill } from '../components/ChecksPanel';
 import { ColorBar } from '../components/ColorBar';
-import { ExportButton, useExport, useExportLabel } from '../components/ExportButton';
+import { ColorExportExtras, ExportButton, useExport, useExportLabel } from '../components/ExportButton';
+import { FilamentPicker } from '../components/FilamentPicker';
+import { PrinterSettings } from '../components/PrinterSelect';
+import { colorChecks } from '../editor/colorChecks';
 import { Segmented } from '../components/fields';
 import { Icon } from '../components/Icon';
 import { ObjectProperties } from '../components/ObjectProperties';
@@ -24,7 +27,7 @@ import { useIsDesktop } from '../lib/useMediaQuery';
 import { createObject, uniqueName } from '../scene/factory';
 import { findObject, flattenObjects } from '../scene/ops';
 import { useHistory, useSceneStore, useSelectedObject } from '../store/sceneStore';
-import { usePrinter } from '../store/settingsStore';
+import { usePrinter, useSettings } from '../store/settingsStore';
 import { worldMatrixOf } from '../viewer/math';
 import { Viewer3D, type ViewPreset } from '../viewer/Viewer3D';
 import { readImageFile } from '../lib/imageFile';
@@ -38,6 +41,7 @@ export function EditeurPage() {
   const activePartId = useSceneStore((s) => s.activePartId);
   const sceneVersion = useSceneStore((s) => s.sceneVersion);
   const printer = usePrinter();
+  const ams = useSettings((s) => s.ams);
   const view = useSceneView(scene, printer.bed);
   const [viewChoice, setViewChoice] = useState<ViewChoice>('iso');
   const selected = useSelectedObject();
@@ -124,19 +128,23 @@ export function EditeurPage() {
             part={activePart}
             height={heightOf(view.evaluations[activePart.id]?.printBounds)}
             onChange={(p) => useSceneStore.getState().updatePart(p.id, () => p)}
+            regions={view.colorRegions[activePart.id]}
           />
         )}
       </section>
 
       <aside className="panel panel--right" aria-label="Propriétés">
         {scene.template ? (
-          <TemplateProperties />
+          <>
+            <TemplateSelection selected={selected} />
+            <TemplateProperties />
+          </>
         ) : selected ? (
           <ObjectProperties object={selected} eyebrow="Propriétés" />
         ) : (
           activePart && <PartProperties part={activePart} view={view} />
         )}
-        <ChecksPanel parts={scene.parts.filter((p) => p.objects.length)} reports={view.reports} checking={view.checking} onFix={onFix} extra={templateChecks(scene)} />
+        <ChecksPanel parts={scene.parts.filter((p) => p.objects.length)} reports={view.reports} checking={view.checking} onFix={onFix} extra={[...templateChecks(scene), ...colorChecks(scene, ams, printer, view.evaluations, view.colorRegions)]} />
         <ExportActions />
       </aside>
     </div>
@@ -335,6 +343,7 @@ function ExportActions() {
   return (
     <div className="export-actions">
       <ExportButton label={label} size="lg" className="btn--block" />
+      <ColorExportExtras />
       <button type="button" className="btn btn--block" onClick={exportProject} disabled={busy}>
         <Icon name="zip" />
         Télécharger le projet (.zip)
@@ -377,6 +386,8 @@ function MobileEditor({
   const activePartId = useSceneStore((s) => s.activePartId);
   const selected = useSelectedObject();
   const [tab, setTab] = useState<MobileTab>('proprietes');
+  const printer = usePrinter();
+  const ams = useSettings((st) => st.ams);
   const { canUndo, undo } = useHistory();
   const activePart = scene.parts.find((p) => p.id === activePartId) ?? scene.parts[0];
   const b = view.bounds;
@@ -449,7 +460,10 @@ function MobileEditor({
           )}
           {tab === 'proprietes' &&
             (scene.template ? (
-              <TemplateProperties />
+              <>
+                <TemplateSelection selected={selected} />
+                <TemplateProperties />
+              </>
             ) : selected ? (
               <ObjectProperties object={selected} eyebrow="Propriétés" />
             ) : (
@@ -457,6 +471,7 @@ function MobileEditor({
             ))}
           {tab === 'impression' && (
             <>
+              <MobilePrinter />
               {activePart && (
                 <ColorBar
                   compact
@@ -464,9 +479,11 @@ function MobileEditor({
                   part={activePart}
                   height={heightOf(view.evaluations[activePart.id]?.printBounds)}
                   onChange={(p) => useSceneStore.getState().updatePart(p.id, () => p)}
+                  regions={view.colorRegions[activePart.id]}
                 />
               )}
-              <ChecksPanel parts={scene.parts.filter((p) => p.objects.length)} reports={view.reports} checking={view.checking} onFix={onFix} extra={templateChecks(scene)} />
+              <ChecksPanel parts={scene.parts.filter((p) => p.objects.length)} reports={view.reports} checking={view.checking} onFix={onFix} extra={[...templateChecks(scene), ...colorChecks(scene, ams, printer, view.evaluations, view.colorRegions)]} />
+              <ColorExportExtras />
               <ExportProjectButton />
             </>
           )}
@@ -490,5 +507,38 @@ function ExportProjectButton() {
       <Icon name="zip" />
       Télécharger le projet (.zip)
     </button>
+  );
+}
+
+/** Modèle paramétrique : filament de l'élément sélectionné (couleurs par élément avec un AMS). */
+function TemplateSelection({ selected }: { selected: SceneObject | null }) {
+  const ams = useSettings((s) => s.ams.enabled);
+  if (!ams || !selected) return null;
+  return (
+    <div className="props">
+      <div className="panel__title">
+        <span className="eyebrow">Élément sélectionné</span>
+        <span className="template-selection__name">{selected.name || KIND_LABELS[selected.kind]}</span>
+      </div>
+      <FilamentPicker object={selected} />
+    </div>
+  );
+}
+
+/** Téléphone : imprimante et filaments, repliés dans l'onglet Impression. */
+function MobilePrinter() {
+  const printer = usePrinter();
+  const ams = useSettings((s) => s.ams);
+  return (
+    <details className="card m-printer">
+      <summary className="m-printer__summary">
+        <span className="m-printer__text">
+          <strong>{printer.name}</strong>
+          <span className="props__hint">{ams.enabled ? `AMS · ${ams.slots.length} filaments · plateau ${formatNumber(printer.bed[0], 0)} × ${formatNumber(printer.bed[1], 0)}` : `Plateau ${dims(printer.bed, 0)}`}</span>
+        </span>
+        <span className="m-printer__action">Modifier</span>
+      </summary>
+      <PrinterSettings headingLevel={3} />
+    </details>
   );
 }

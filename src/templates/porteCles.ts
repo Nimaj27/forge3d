@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { FONT_IDS, type Loop } from '../../shared/scene';
 import { circleLoop, heartLoop, rectLoop, shieldLoop, starLoop } from './shapes';
-import { obj, snapToLayer, templateScene, type TemplateDef } from './types';
+import { obj, relief, snapToLayer, templateScene, type TemplateDef } from './types';
 
 export const schema = z.object({
   forme: z.enum(['rond', 'rectangle', 'ecusson']).default('rond'),
@@ -91,18 +91,18 @@ export const porteCles: TemplateDef<PorteClesParams> = {
     if (p.bordure) {
       const outer = outline(p, 0.8).loop;
       const inner = outline(p, 0.8 + p.largeurBordure).loop;
-      objects.push(obj('bordure', 'Bordure', 'sketch', { loops: [outer, inner], op: 'extrude', height: p.relief + 0.5 }, { position: [0, 0, top] }));
+      objects.push(relief(obj('bordure', 'Bordure', 'sketch', { loops: [outer, inner], op: 'extrude', height: p.relief + 0.5 }, { position: [0, 0, top] })));
     }
     const hasMotif = p.motif !== 'aucun';
     const textY = hasMotif && p.texte.trim() ? -p.hauteurLettres * 0.35 : 0;
     if (p.texte.trim()) {
-      objects.push(obj('texte', 'Texte', 'text', { text: p.texte, font: p.police, capHeight: p.hauteurLettres, depth: p.relief + 0.5 }, { position: [0, textY, top] }));
+      objects.push(relief(obj('texte', 'Texte', 'text', { text: p.texte, font: p.police, capHeight: p.hauteurLettres, depth: p.relief + 0.5 }, { position: [0, textY, top] })));
     }
     if (hasMotif) {
       const size = Math.max(5, p.hauteurLettres * 0.9);
       const y = p.texte.trim() ? textY + p.hauteurLettres / 2 + size * 0.75 : 0;
       const loopM = p.motif === 'etoile' ? starLoop(size / 2, size / 4.6, 5, [0, y]) : heartLoop(size, [0, y]);
-      objects.push(obj('motif', p.motif === 'etoile' ? 'Étoile' : 'Cœur', 'sketch', { loops: [loopM], op: 'extrude', height: p.relief + 0.5 }, { position: [0, 0, top] }));
+      objects.push(relief(obj('motif', p.motif === 'etoile' ? 'Étoile' : 'Cœur', 'sketch', { loops: [loopM], op: 'extrude', height: p.relief + 0.5 }, { position: [0, 0, top] })));
     }
     return templateScene('porte-cles', `Porte-clés ${p.texte}`.trim(), printer, [{ id: 'porte-cles', name: 'Porte-clés', objects, colorChanges: p.bicolore ? [ep] : undefined }], p);
   },

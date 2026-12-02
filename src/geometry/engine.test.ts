@@ -173,4 +173,59 @@ describe('moteur géométrique', () => {
     expect(ev.error, ev.error).toBeUndefined();
     expect(ev.status).toBe('ok');
   });
+
+  describe('couleurs par élément ou par hauteur (module multicolore)', () => {
+    const plate = { id: 'plaque', kind: 'box', params: { size: [60, 20, 3] } };
+    // relief encastré de 0,5 mm dans la plaque (z 2,5 → 4,5)
+    const relief = { id: 'relief', kind: 'box', filament: 2, transform: { position: [0, 0, 2.5] }, params: { size: [20, 6, 2] } };
+    const hole = { id: 'trou', kind: 'cylinder', mode: 'hole', transform: { position: [25, 0, -1] }, params: { radius: 2, height: 10 } };
+
+    it('par élément : un volume par filament, le dernier élément l’emporte, les trous traversent tout', async () => {
+      const engine = await getNodeEngine();
+      const p = part([plate, relief, hole]);
+      const whole = await engine.evaluatePart(p);
+      const r = await engine.colorRegions(p, { mode: 'objects' });
+      expect(r.status).toBe('ok');
+      expect(r.regions.map((x) => x.filament)).toEqual([1, 2]);
+      const [white, red] = r.regions;
+      expect(red.volume).toBeCloseTo(20 * 6 * 2, 3);
+      // la plaque perd le volume encastré du relief et le trou
+      expect(white.volume + red.volume).toBeCloseTo(whole.volume, 3);
+      expect(white.volume).toBeLessThan(60 * 20 * 3 - 20 * 6 * 0.5);
+
+      // ordre inversé : la plaque, dernière, garde la zone commune
+      const reversed = await engine.colorRegions(part([relief, plate, hole]), { mode: 'objects' });
+      const red2 = reversed.regions.find((x) => x.filament === 2)!;
+      expect(red2.volume).toBeCloseTo(20 * 6 * 1.5, 3);
+    });
+
+    it('par hauteur : tranches aux changements, une même couleur regroupée', async () => {
+      const engine = await getNodeEngine();
+      const cube = part([{ id: 'c', kind: 'box', params: { size: [10, 10, 6] } }]);
+      const two = await engine.colorRegions(cube, { mode: 'height', breaks: [2], slots: [1, 3] });
+      expect(two.regions.map((x) => [x.filament, Math.round(x.volume)])).toEqual([
+        [1, 200],
+        [3, 400],
+      ]);
+      const back = await engine.colorRegions(cube, { mode: 'height', breaks: [2, 4], slots: [1, 2, 1] });
+      expect(back.regions.map((x) => [x.filament, Math.round(x.volume)])).toEqual([
+        [1, 400],
+        [2, 200],
+      ]);
+    });
+
+    it('export : volumes étanches dans l’orientation d’impression', async () => {
+      const engine = await getNodeEngine();
+      const p = part([plate, relief, hole], { printOrientation: 'flatOnBack' });
+      const regions = await engine.exportColorRegions(p, { mode: 'objects' });
+      expect(regions).toHaveLength(2);
+      let minZ = Infinity;
+      for (const r of regions) {
+        expect(r.validation).toMatchObject({ nonManifoldEdges: 0, degenerateTriangles: 0 });
+        for (let i = 2; i < r.vertices.length; i += 3) minZ = Math.min(minZ, r.vertices[i]);
+      }
+      // couchée sur le dos : posée à z = 0
+      expect(minZ).toBeCloseTo(0, 4);
+    });
+  });
 });

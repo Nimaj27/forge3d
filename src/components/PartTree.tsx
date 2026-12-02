@@ -2,7 +2,9 @@
 import { useState } from 'react';
 import { KIND_LABELS, type Scene, type SceneObject } from '../../shared/scene';
 import type { PartEvaluation } from '../geometry/types';
+import { objectFilament, slotColor, slotLabel } from '../lib/filaments';
 import { formatNumber } from '../lib/format';
+import { useSettings } from '../store/settingsStore';
 import { Icon } from './Icon';
 
 interface PartTreeProps {
@@ -31,6 +33,7 @@ function visibleObjects(list: readonly SceneObject[], expanded: Set<string>, col
 }
 
 export function PartTree({ scene, evaluations, selection, activePartId, onSelect, onActivatePart, onRemovePart }: PartTreeProps) {
+  const ams = useSettings((s) => s.ams);
   const [expanded, setExpanded] = useState(() => new Set<string>());
   const [collapsed, setCollapsed] = useState(() => new Set<string>());
   const toggle = (id: string, open: boolean) => {
@@ -94,6 +97,13 @@ export function PartTree({ scene, evaluations, selection, activePartId, onSelect
                 onClick={(e) => onSelect(object.id, e.shiftKey || e.metaKey || e.ctrlKey)}
               >
                 <span className="tree__label">
+                  {ams.enabled && part.colorMode === 'objects' && depth === 0 && object.mode !== 'hole' && (
+                    <span
+                      className="swatch tree__swatch"
+                      style={{ background: slotColor(ams.slots, objectFilament(object)) }}
+                      title={`Filament ${slotLabel(ams.slots, objectFilament(object))}`}
+                    />
+                  )}
                   {object.mode === 'hole' && <Icon name="hole" size={14} />}
                   {object.hidden && <Icon name="eyeOff" size={14} />}
                   {object.name || KIND_LABELS[object.kind]}

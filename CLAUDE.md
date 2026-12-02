@@ -47,6 +47,8 @@ src/laser/             Découpe laser : modèles, agencement, export SVG/DXF, co
                        (géométrie dans src/geometry/laser.ts, côté worker)
 src/ai/                Conversation avec l'IA (appel de la Cloud Function)
 src/projects/          Projets : IndexedDB, Firestore, fichiers .forge3d.json
+src/lib/filaments.ts   Module multicolore (AMS) : emplacements, découpage en couleurs
+src/lib/threemf.ts     Export 3MF multicolore (Bambu Studio : model_settings.config)
 functions/             Cloud Function `generateScene` (IA, europe-west1, Node 22)
 e2e/                   Tests Playwright (parcours + accessibilité axe)
 src/guide/             Générateur du mode d'emploi (MODE_EMPLOI.md) et son test

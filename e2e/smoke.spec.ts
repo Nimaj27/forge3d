@@ -76,6 +76,31 @@ test('projets : export .forge3d.json', async ({ page }) => {
   await noHorizontalScroll(page);
 });
 
+test('multicolore : X2D + AMS → plaque colorée par élément → 3MF', async ({ page }) => {
+  await page.goto('/editeur?modele=plaque');
+  await expect(page.getByRole('status').filter({ hasText: /Prêt/ }).first()).toBeVisible();
+  if (isPhone(page)) await page.getByRole('tab', { name: 'Impression' }).click();
+  const panel = page.locator(isPhone(page) ? '.m-printer' : '.printer-menu');
+  await panel.locator('summary').click();
+  await panel.getByLabel('Imprimante', { exact: true }).selectOption('bambu-x2d');
+  await panel.getByRole('switch', { name: /Module multicolore/ }).check();
+  await expect(panel.getByText('235,5 × 256 × 256 mm')).toBeVisible();
+  if (!isPhone(page)) await page.locator('.printer-menu > summary').click();
+  await page.getByRole('button', { name: 'Par élément' }).click();
+  await expect(page.getByRole('list', { name: 'Filaments utilisés' }).getByText('2 Rouge')).toBeVisible();
+  await expect(page.getByText('2 couleurs, toutes dans l’AMS (emplacements 1 et 2)').first()).toBeVisible();
+  const download = page.waitForEvent('download');
+  if (isPhone(page)) await page.locator('.m-actionbar__export').click();
+  else await page.locator('.export-actions .btn--primary').click();
+  expect((await download).suggestedFilename()).toMatch(/\.3mf$/);
+  await noHorizontalScroll(page);
+  if (!isPhone(page)) {
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+    const serious = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+    expect(serious.map((v) => `${v.id} : ${v.nodes.length} élément(s) — ${v.nodes[0]?.target.join(' ')}`)).toEqual([]);
+  }
+});
+
 test('laser : galerie → boîte à encoches → prêt à découper → SVG et DXF', async ({ page }) => {
   await page.goto('/modeles?fabrication=laser');
   await page.locator('.model-card', { hasText: 'Boîte à encoches' }).click();

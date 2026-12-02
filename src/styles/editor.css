@@ -1133,3 +1133,255 @@
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 12px;
 }
+
+/* Imprimante et filaments (module multicolore) */
+.printer-menu__sub {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.printer-menu__panel {
+  width: 380px;
+  max-height: calc(100vh - 90px);
+  overflow-y: auto;
+}
+.ams-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+.ams-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px #ffffff26;
+}
+.printer-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.printer-settings .props__row > select {
+  flex: 1;
+}
+.printer-settings__dims {
+  margin-top: 4px;
+}
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 14px;
+  border-radius: var(--radius-control);
+  background: var(--active-1);
+  cursor: pointer;
+}
+.switch-row__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.switch-row__title {
+  font-weight: 600;
+}
+.switch-row__hint {
+  font-size: 13px;
+  color: var(--text-3);
+}
+.switch-row input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+.ams-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ams-slots__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.ams-slot {
+  display: grid;
+  grid-template-columns: 22px 48px minmax(0, 1fr) 84px;
+  align-items: center;
+  gap: 8px;
+}
+.ams-slot__num {
+  font-weight: 600;
+  color: var(--text-3);
+  text-align: center;
+}
+.ams-slot__color {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch);
+  cursor: pointer;
+}
+.ams-slot .input {
+  min-height: 40px;
+}
+.swatch--lg {
+  width: 40px;
+  height: 32px;
+  border-radius: 8px;
+}
+
+/* Bandeau Couleurs avec module multicolore */
+.colorbar--ams {
+  flex-direction: column;
+  align-items: stretch;
+}
+.colorbar__head,
+.colorbar__bands {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+.colorbar__hint {
+  font-size: 13px;
+  color: var(--text-3);
+}
+.colorbar__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.filament-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-3);
+}
+.filament-chip.is-missing {
+  border-color: var(--danger);
+}
+.filament-chip__meta {
+  color: var(--text-3);
+}
+.colorbar__slot {
+  min-height: 40px;
+  width: auto;
+  padding: 0 8px;
+}
+.swatch {
+  box-shadow: inset 0 0 0 1px #ffffff26;
+}
+
+/* Choix du filament d'un élément */
+.filament-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface-3);
+}
+.filament-picker__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.filament-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.filament-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-1);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.filament-option[aria-pressed='true'] {
+  border: 2px solid var(--accent);
+  background: var(--accent-soft-bg);
+  font-weight: 600;
+}
+.filament-option__text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.filament-option__num {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+.swatch--md {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+.tree__swatch {
+  width: 12px;
+  height: 12px;
+}
+
+.template-selection__name {
+  font-family: var(--font-title);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* Téléphone : imprimante et filaments */
+.m-printer {
+  padding: 0;
+}
+.m-printer > summary {
+  list-style: none;
+}
+.m-printer > summary::-webkit-details-marker {
+  display: none;
+}
+.m-printer__summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+.m-printer__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.m-printer__action {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent);
+}
+.m-printer[open] .m-printer__action {
+  display: none;
+}
+.m-printer .printer-settings {
+  padding: 0 14px 14px;
+}

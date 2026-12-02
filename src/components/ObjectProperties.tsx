@@ -2,6 +2,7 @@
  * Panneau de propriétés d'un objet de scène (éditeur et atelier).
  */
 import { useId } from 'react';
+import { FilamentPicker } from './FilamentPicker';
 import { Link } from 'react-router';
 import { FONT_IDS, FONT_INFO, KIND_LABELS, type SceneObject, type Vec3 } from '../../shared/scene';
 import { degrees, formatNumber, mm } from '../lib/format';
@@ -60,6 +61,8 @@ export function ObjectProperties({
           { value: 'hole', label: 'Trou' },
         ]}
       />
+
+      <FilamentPicker object={object} />
 
       <KindFields object={object} set={set} />
 

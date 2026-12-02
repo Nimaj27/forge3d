@@ -175,6 +175,11 @@ const baseObject = {
   transform: transformSchema.default({ position: [0, 0, 0], rotation: [0, 0, 0] }),
   locked: z.boolean().optional(),
   hidden: z.boolean().optional(),
+  /**
+   * Emplacement de filament (module multicolore, AMS) pour les couleurs « par élément » ; 1 par défaut.
+   * Seuls les objets de premier niveau d'une pièce comptent (un groupe colore tout son contenu).
+   */
+  filament: z.number().int().min(1).max(16).optional(),
 };
 
 export const OBJECT_KINDS = ['box', 'cylinder', 'sphere', 'cone', 'tube', 'text', 'sketch', 'image', 'svg', 'loft', 'group'] as const;
@@ -213,6 +218,7 @@ export interface GroupObject {
   children: SceneObject[];
   locked?: boolean;
   hidden?: boolean;
+  filament?: number;
 }
 
 export type SceneObject = LeafObject | GroupObject;
@@ -254,6 +260,8 @@ export const partSchema = z.object({
   colorChanges: z.array(nonNeg).max(20).optional(),
   /** Couleurs des tranches (une de plus que de changements) ; sinon alternance des filaments */
   colors: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).max(21).optional(),
+  /** Avec un module multicolore : couleurs par hauteur (défaut) ou par élément (champ `filament` des objets) */
+  colorMode: z.enum(['height', 'objects']).optional(),
   printOrientation: z.enum(['asModeled', 'flatOnBack']).optional(),
 });
 

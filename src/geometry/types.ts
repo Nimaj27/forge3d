@@ -93,3 +93,43 @@ export interface ExportedFile {
 export interface BedSpec {
   size: Vec3;
 }
+
+/**
+ * Découpage d'une pièce en volumes de couleur (module multicolore) : par élément (champ `filament`
+ * des objets) ou par hauteur (tranches entre les changements de couleur).
+ */
+export type ColorSplit =
+  | { mode: 'objects' }
+  | {
+      mode: 'height';
+      /** Hauteurs d'impression (mm) où commence chaque tranche suivante */
+      breaks: number[];
+      /** Emplacement de filament de chaque tranche (une de plus que de `breaks`) */
+      slots: number[];
+    };
+
+/** Volume d'une couleur, pour l'aperçu (coordonnées de modélisation). */
+export interface ColorRegion {
+  filament: number;
+  /** mm³ */
+  volume: number;
+  mesh: MeshData;
+}
+
+export interface PartColorRegions {
+  partId: string;
+  hash: string;
+  status: 'ok' | 'empty' | 'error';
+  error?: string;
+  regions: ColorRegion[];
+}
+
+/** Volume d'une couleur prêt à exporter (orientation d'impression, maillage nettoyé). */
+export interface ExportedRegion {
+  filament: number;
+  /** x, y, z par sommet (mm) */
+  vertices: Float32Array;
+  /** 3 indices par triangle */
+  triangles: Uint32Array;
+  validation: MeshValidation;
+}

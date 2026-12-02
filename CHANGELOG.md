@@ -7,6 +7,29 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [1.3.0] — 2026-12-02
+
+### Ajouté
+
+- **Bambu Lab X2D** dans la liste des imprimantes : 256 × 256 × 260 mm, et 235,5 × 256 × 256 mm
+  avec les deux buses.
+- **Module multicolore (AMS)** : panneau **Imprimante et filaments** (bouton de l’imprimante ; sur
+  téléphone, onglet Impression) pour activer l’AMS et décrire la bobine de chaque emplacement
+  (couleur, nom, matière), jusqu’à 4 AMS. Réglage mémorisé sur l’appareil.
+- **Couleurs par élément** : chaque élément reçoit un filament (section **Filament** de ses
+  propriétés, carré de couleur dans la liste). Là où deux éléments se touchent, le plus bas dans la
+  liste garde sa couleur. Aperçu 3D en couleurs et poids de filament de chaque couleur.
+- **Couleurs par hauteur avec l’AMS** : chaque tranche prend un emplacement, sans pause.
+- **Export 3MF pour Bambu Studio** : un fichier, chaque pièce composée d’une partie par couleur déjà
+  reliée à son emplacement de l’AMS. Et **STL par couleur (.zip)**.
+- Vérifications : emplacements utilisés présents dans l’AMS, largeur imprimable avec les deux buses.
+- Modèles : le texte, le cadre et le logo de la plaque gravée et du porte-clés sont réglés sur le
+  filament 2 quand on colore par élément.
+
+### Modifié
+
+- Changer un réglage d’un modèle conserve les couleurs choisies (mode, filament de chaque élément).
+
 ## [1.2.1] — 2026-12-01
 
 ### Corrigé

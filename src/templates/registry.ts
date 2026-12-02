@@ -77,12 +77,22 @@ export function updateTemplateParams(patch: Record<string, unknown>): void {
   if (!t || !def) return;
   const params = normalizeParams(def, { ...t.params, ...patch });
   const next = def.build(params, store.scene.printer);
-  // conserve le nom donné par l'utilisateur et les couleurs choisies
-  const colors = Object.fromEntries(store.scene.parts.map((p) => [p.id, p.colors]));
+  // conserve le nom donné par l'utilisateur et les couleurs choisies (tranches, mode, filament de chaque élément)
+  const before = new Map(store.scene.parts.map((p) => [p.id, p]));
   store.update(() => ({
     ...next,
     name: store.scene.name,
-    parts: next.parts.map((p) => (colors[p.id] ? { ...p, colors: colors[p.id] } : p)),
+    parts: next.parts.map((p) => {
+      const old = before.get(p.id);
+      if (!old) return p;
+      const filaments = new Map(old.objects.map((o) => [o.id, o.filament]));
+      return {
+        ...p,
+        colors: old.colors ?? p.colors,
+        colorMode: old.colorMode ?? p.colorMode,
+        objects: p.objects.map((o) => (filaments.get(o.id) !== undefined ? { ...o, filament: filaments.get(o.id) } : o)),
+      };
+    }),
   }));
 }
 
