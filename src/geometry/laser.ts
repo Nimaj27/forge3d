@@ -202,21 +202,46 @@ export function createLaserEngine(wasm: ManifoldToplevel, deps: { fonts: FontLib
     return { cut, cutComp, engrave, score, hasText, warnings };
   }
 
-  /** Géométrie locale mise en cache (indépendante du placement). */
-  async function local(piece: LaserPiece, kerf: number, textThicken: number): Promise<LocalPiece> {
-    const key = hashValue({ c: piece.cut, h: piece.holes, s: piece.score, e: piece.engrave, i: piece.items, k: kerf, t: textThicken });
-    const hit = cache.get(key);
-    if (hit) return hit;
+  /*
+   * Calculs simultanés (voir engine.ts) : une pièce en cours de construction n'est construite qu'une
+   * fois, et chaque calcul travaille sur sa propre copie, faite au moment où il lit le cache, pour que
+   * le cache puisse libérer l'original (éviction, plus de 120 pièces) sans casser un calcul en cours.
+   */
+  const pending = new Map<string, Promise<void>>();
+
+  async function buildCached(key: string, piece: LaserPiece, kerf: number, textThicken: number): Promise<void> {
     const arena = new Arena();
     try {
       const built = await buildLocal(piece, kerf, textThicken, arena);
       // les résultats survivent à l'arène (le cache les libère)
       for (const cs of [built.cut, built.cutComp, built.engrave]) if (cs) arena.release(cs);
       cache.set(key, built);
-      return built;
     } finally {
       arena.dispose();
     }
+  }
+
+  function copyLocal(l: LocalPiece, arena: Arena): LocalPiece {
+    const cut = l.cut ? arena.track(l.cut.translate([0, 0])) : null;
+    const cutComp = !l.cutComp ? null : l.cutComp === l.cut ? cut : arena.track(l.cutComp.translate([0, 0]));
+    const engrave = l.engrave ? arena.track(l.engrave.translate([0, 0])) : null;
+    return { ...l, cut, cutComp, engrave };
+  }
+
+  /** Géométrie locale d'une pièce (indépendante du placement), copie appartenant à `arena`. */
+  async function local(piece: LaserPiece, kerf: number, textThicken: number, arena: Arena): Promise<LocalPiece> {
+    const key = hashValue({ c: piece.cut, h: piece.holes, s: piece.score, e: piece.engrave, i: piece.items, k: kerf, t: textThicken });
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const hit = cache.get(key);
+      if (hit) return copyLocal(hit, arena);
+      let build = pending.get(key);
+      if (!build) {
+        build = buildCached(key, piece, kerf, textThicken).finally(() => pending.delete(key));
+        pending.set(key, build);
+      }
+      await build;
+    }
+    throw new Error('Calcul interrompu : mémoire de calcul saturée, réessayez.');
   }
 
   async function prepare(design: LaserDesign, machine?: LaserMachine): Promise<LaserPrepared> {
@@ -227,7 +252,7 @@ export function createLaserEngine(wasm: ManifoldToplevel, deps: { fonts: FontLib
     try {
       const locals = new Map<string, LocalPiece>();
       for (const piece of design.pieces) {
-        const l = await local(piece, kerf, design.textThicken);
+        const l = await local(piece, kerf, design.textThicken, arena);
         locals.set(piece.id, l);
         warnings.push(...l.warnings);
       }

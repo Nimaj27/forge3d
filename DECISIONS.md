@@ -206,6 +206,20 @@ Format : date — décision — raison. Les écarts au brief ou aux maquettes so
 - Pas de régénération automatique par un commit de la CI : un commit de robot sur `main` ajouterait
   des droits d'écriture et des conflits possibles ; le test suffit à garantir la cohérence.
 
+## 2026-12-01 — Calculs simultanés dans le worker (1.2.1)
+
+- **Constat** : le worker traite plusieurs demandes à la fois (pièce, objets, vérifications) ; elles
+  s'entrelacent à chaque `await` (police, image). Une primitive construite deux fois en parallèle
+  était remplacée dans le cache, qui libérait l'original encore utilisé ; un cache dépassé pendant un
+  calcul (plus de 150 primitives, plus de 120 pièces laser) avait le même effet.
+- **Correctif** : une construction en cours n'est lancée qu'une fois (les autres demandes attendent
+  la même promesse) et chaque calcul travaille sur sa propre copie, faite au moment où il lit le
+  cache (`translate([0, 0, 0])`, qui partage la géométrie sans la recopier). Cache des pièces porté
+  à 24 entrées (une scène compte au plus 20 pièces). Tests de non-régression dans
+  `engine.test.ts` et `laser.test.ts`.
+- Écarté : une file d'attente qui sérialise tout le worker (plus simple, mais l'aperçu attendrait
+  chaque vérification).
+
 ## 2026-11-27 — Découpe laser (1.2.0)
 
 - **Besoin** : préparer, dans la continuité de Forge3D, des fichiers pour les lasers CO2 d'un fablab

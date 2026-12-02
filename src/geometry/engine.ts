@@ -49,7 +49,8 @@ export interface Engine {
 export function createEngine(wasm: ManifoldToplevel, builders: PrimitiveBuilders = {}): Engine {
   const primitives = new LruCache<Manifold>(150, (m) => m.delete());
   const objects = new LruCache<{ manifold: Manifold; mesh: MeshData; bounds: Bounds }>(80, (e) => e.manifold.delete());
-  const parts = new LruCache<PartEntry>(12, (e) => {
+  // au moins autant d'entrées que de pièces possibles dans une scène (20)
+  const parts = new LruCache<PartEntry>(24, (e) => {
     e.exportManifold?.delete();
     if (e.printManifold !== e.manifold) e.printManifold.delete();
     e.manifold.delete();
@@ -60,20 +61,51 @@ export function createEngine(wasm: ManifoldToplevel, builders: PrimitiveBuilders
     return entry.exportManifold.getMesh();
   }
 
-  async function primitive(obj: LeafObject, warnings: string[]): Promise<Manifold | null> {
-    const key = `${obj.kind}:${hashValue(obj.params)}`;
-    const cached = primitives.get(key);
-    if (cached) return cached;
+  /*
+   * Calculs simultanés : le worker traite plusieurs demandes à la fois (pièce, objets, vérifications),
+   * qui s'entrelacent à chaque `await` (chargement d'une police, d'une image). Deux règles évitent
+   * qu'un calcul utilise un objet WASM que le cache vient de libérer :
+   * 1. une primitive (ou une pièce) en cours de construction n'est construite qu'une fois ; les autres
+   *    demandes attendent le même résultat au lieu de le reconstruire puis de remplacer l'original ;
+   * 2. chaque calcul travaille sur sa propre copie (`translate([0, 0, 0])`, qui partage la géométrie
+   *    sans la recopier), faite au moment même où il lit le cache.
+   */
+  const pendingPrimitives = new Map<string, Promise<{ built: boolean; warnings: string[] }>>();
+  const pendingParts = new Map<string, Promise<PartEvaluation | null>>();
+  const MAX_CACHE_RETRIES = 5;
+
+  /** Construit une primitive et la met en cache. */
+  async function buildCachedPrimitive(key: string, obj: LeafObject): Promise<{ built: boolean; warnings: string[] }> {
+    const warnings: string[] = [];
     const m = await buildPrimitive(wasm, obj, builders, warnings);
-    if (!m) return null;
+    if (!m) return { built: false, warnings };
     const status = m.status();
     if (status !== 'NoError') {
       warnings.push(`Objet « ${obj.name || obj.kind} » : géométrie invalide (${status}).`);
       m.delete();
-      return null;
+      return { built: false, warnings };
     }
     primitives.set(key, m);
-    return m;
+    return { built: true, warnings };
+  }
+
+  /** Primitive (copie appartenant à `arena`), construite une seule fois même si plusieurs calculs la demandent. */
+  async function primitive(obj: LeafObject, warnings: string[], arena: Arena): Promise<Manifold | null> {
+    const key = `${obj.kind}:${hashValue(obj.params)}`;
+    for (let attempt = 0; attempt < MAX_CACHE_RETRIES; attempt++) {
+      const cached = primitives.get(key);
+      if (cached) return arena.track(cached.translate([0, 0, 0]));
+      let pending = pendingPrimitives.get(key);
+      if (!pending) {
+        pending = buildCachedPrimitive(key, obj).finally(() => pendingPrimitives.delete(key));
+        pendingPrimitives.set(key, pending);
+      }
+      const result = await pending;
+      warnings.push(...result.warnings);
+      if (!result.built) return null;
+      // construite : relue du cache au tour suivant (reconstruite si elle en a été évincée entre-temps)
+    }
+    throw new Error('Calcul interrompu : mémoire de calcul saturée, réessayez.');
   }
 
   /** Union des solides puis soustraction des trous (récursif pour les groupes). */
@@ -96,16 +128,30 @@ export function createEngine(wasm: ManifoldToplevel, builders: PrimitiveBuilders
   }
 
   async function evalObject(o: SceneObject, arena: Arena, warnings: string[]): Promise<Manifold | null> {
-    const base = o.kind === 'group' ? await evalObjects(o.children, arena, warnings) : await primitive(o, warnings);
+    const base = o.kind === 'group' ? await evalObjects(o.children, arena, warnings) : await primitive(o, warnings, arena);
     if (!base) return null;
     return applyTransform(base, o.transform, arena);
   }
 
+  /** Pièce en cache, calculée une seule fois même si plusieurs demandes arrivent ensemble. */
   async function partEntry(part: Part): Promise<{ entry: PartEntry | null; evaluation: PartEvaluation }> {
     const hash = hashValue({ o: part.objects, p: part.printOrientation ?? 'asModeled' });
-    const cached = parts.get(hash);
-    if (cached) return { entry: cached, evaluation: { ...cached.evaluation, partId: part.id, mesh: cloneMesh(cached.mesh) } };
+    for (let attempt = 0; attempt < MAX_CACHE_RETRIES; attempt++) {
+      const cached = parts.get(hash);
+      if (cached) return { entry: cached, evaluation: { ...cached.evaluation, partId: part.id, mesh: cloneMesh(cached.mesh) } };
+      let pending = pendingParts.get(hash);
+      if (!pending) {
+        pending = buildPart(part, hash).finally(() => pendingParts.delete(hash));
+        pendingParts.set(hash, pending);
+      }
+      const failed = await pending;
+      if (failed) return { entry: null, evaluation: { ...failed, partId: part.id } };
+    }
+    throw new Error('Calcul interrompu : mémoire de calcul saturée, réessayez.');
+  }
 
+  /** Calcule une pièce et la met en cache ; renvoie l'évaluation seulement en cas d'échec (pièce vide ou invalide). */
+  async function buildPart(part: Part, hash: string): Promise<PartEvaluation | null> {
     const t0 = now();
     const arena = new Arena();
     const warnings: string[] = [];
@@ -125,11 +171,11 @@ export function createEngine(wasm: ManifoldToplevel, builders: PrimitiveBuilders
     });
     try {
       const result = await evalObjects(part.objects, arena, warnings);
-      if (!result || result.isEmpty()) return { entry: null, evaluation: empty('empty') };
+      if (!result || result.isEmpty()) return empty('empty');
       const status = result.status();
-      if (status !== 'NoError') return { entry: null, evaluation: empty('error', `Géométrie invalide (${status})`) };
+      if (status !== 'NoError') return empty('error', `Géométrie invalide (${status})`);
 
-      // Copie possédée par le cache (le résultat peut être une primitive en cache).
+      // Copie possédée par le cache (le résultat appartient à l'arène).
       const manifold = result.translate([0, 0, 0]);
       const bounds = toBounds(manifold.boundingBox());
       const { printManifold, printMatrix } = toPrintOrientation(manifold, part.printOrientation, arena);
@@ -149,9 +195,9 @@ export function createEngine(wasm: ManifoldToplevel, builders: PrimitiveBuilders
       };
       const entry: PartEntry = { manifold, printManifold, evaluation, mesh };
       parts.set(hash, entry);
-      return { entry, evaluation: { ...evaluation, mesh: cloneMesh(mesh) } };
+      return null;
     } catch (err) {
-      return { entry: null, evaluation: empty('error', errorMessage(err)) };
+      return empty('error', errorMessage(err));
     } finally {
       arena.dispose();
     }
@@ -183,7 +229,7 @@ export function createEngine(wasm: ManifoldToplevel, builders: PrimitiveBuilders
       const warnings: string[] = [];
       try {
         const base =
-          obj.kind === 'group' ? await evalObjects(obj.children, arena, warnings) : await primitive(obj, warnings);
+          obj.kind === 'group' ? await evalObjects(obj.children, arena, warnings) : await primitive(obj, warnings, arena);
         if (!base || base.isEmpty())
           return { objectId: obj.id, status: 'empty', error: warnings[0], mesh: null, bounds: null };
         const manifold = base.translate([0, 0, 0]);

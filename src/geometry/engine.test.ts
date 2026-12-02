@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { parseScene, type Part } from '../../shared/scene';
 import { isPrintable } from './meshCheck';
-import { getNodeEngine } from './nodeEngine';
+import { createBuilders } from './builders';
+import { createEngine } from './engine';
+import { decodeImageNode, getNodeEngine, getNodeWasm, loadFontFromDisk } from './nodeEngine';
 import { readBinaryStl } from './stl';
 import { validateTriangleSoup } from './meshCheck';
 
@@ -145,5 +147,30 @@ describe('moteur géométrique', () => {
     );
     const b = ev.bounds!;
     expect(b.max[1] - b.min[1]).toBeCloseTo(40, 4);
+  });
+
+  it('calculs simultanés : aucun objet libéré pendant qu’un autre calcul l’utilise', async () => {
+    // moteur neuf (cache vide) et police lente : les deux calculs construisent le même texte en même temps
+    const slowFont = async (file: string) => {
+      await new Promise((r) => setTimeout(r, 30));
+      return loadFontFromDisk(file);
+    };
+    const engine = createEngine(await getNodeWasm(), createBuilders({ loadFont: slowFont, decodeImage: decodeImageNode }));
+    const p = part([
+      { id: 'base', kind: 'box', params: { size: [60, 20, 3] } },
+      { id: 'texte', kind: 'text', params: { text: 'AB', font: 'moderne', capHeight: 8, depth: 4 } },
+    ]);
+    const results = await Promise.all([engine.evaluatePart(p), engine.evaluatePart({ ...p, id: 'copie' }), engine.evaluateObject(p.objects[1])]);
+    for (const r of results) expect(r.error, r.error).toBeUndefined();
+    expect(results[0].status).toBe('ok');
+    expect(results[1].status).toBe('ok');
+  });
+
+  it('pièce de plus de 150 primitives différentes (cache dépassé en cours de calcul)', async () => {
+    const engine = createEngine(await getNodeWasm(), createBuilders({ loadFont: loadFontFromDisk, decodeImage: decodeImageNode }));
+    const objects = Array.from({ length: 170 }, (_, i) => ({ id: `c${i}`, kind: 'box', params: { size: [1 + i * 0.01, 1, 1] } }));
+    const ev = await engine.evaluatePart(part(objects));
+    expect(ev.error, ev.error).toBeUndefined();
+    expect(ev.status).toBe('ok');
   });
 });

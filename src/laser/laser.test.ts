@@ -1,7 +1,9 @@
 import DxfParser from 'dxf-parser';
 import { describe, expect, it } from 'vitest';
 import { parseLaserDesign, type LaserDesign, type LaserPieceInput, type Point2 } from '../../shared/laser';
-import { getNodeLaserEngine } from '../geometry/nodeEngine';
+import { createBuilders } from '../geometry/builders';
+import { createLaserEngine } from '../geometry/laser';
+import { decodeImageNode, getNodeLaserEngine, getNodeWasm, loadFontFromDisk } from '../geometry/nodeEngine';
 import { laserToDxf, laserToSvg } from './export';
 import { packRects } from './layout';
 
@@ -127,6 +129,32 @@ describe('moteur laser', () => {
       height: 400,
     });
     expect(r.checks.find((c) => c.id === 'machine')?.level).toBe('error');
+  });
+});
+
+describe('moteur laser : calculs simultanés et gros designs', () => {
+  const freshEngine = async () => {
+    const builders = createBuilders({ loadFont: loadFontFromDisk, decodeImage: decodeImageNode });
+    return createLaserEngine(await getNodeWasm(), { fonts: builders.fonts, decodeImage: decodeImageNode });
+  };
+
+  it('plus de 120 pièces différentes (cache dépassé en cours de calcul)', async () => {
+    const engine = await freshEngine();
+    const pieces = Array.from({ length: 130 }, (_, i) => ({ id: `p${i}`, name: `P${i}`, cut: [rect(10 + i * 0.1, 10)] }));
+    const r = await engine.prepare(design(pieces, { sheet: { width: 1200, height: 1200 } }));
+    expect(r.pieces).toHaveLength(130);
+    expect(r.pieces.every((p) => p.cut.length === 1)).toBe(true);
+  });
+
+  it('deux préparations en même temps sur un cache vide', async () => {
+    const engine = await freshEngine();
+    const d = design([
+      { id: 'a', name: 'A', cut: [rect(60, 30)], items: [{ id: 't', kind: 'text', text: 'AB', op: 'engrave', height: 8, x: 30, y: 15 }] },
+      { id: 'b', name: 'B', cut: [rect(40, 40)] },
+    ]);
+    const [r1, r2] = await Promise.all([engine.prepare(d), engine.prepare(d)]);
+    expect(r1.pieces.map((p) => p.cut.length)).toEqual([1, 1]);
+    expect(r2.pieces.map((p) => p.engrave.length > 0)).toEqual([true, false]);
   });
 });
 
