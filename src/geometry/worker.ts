@@ -12,7 +12,38 @@ import type { LaserMachine } from '../laser/types';
 import { createBuilders } from './builders';
 import { createEngine } from './engine';
 import { createLaserEngine } from './laser';
-import type { MeshData } from './types';
+import type { ColorSplit, MeshData } from './types';
+import { isPrintable, toTriangleSoup } from './meshCheck';
+import { writeBinaryStl } from './stl';
+import { buildThreeMf, type ThreeMfPart } from '../lib/threemf';
+
+/** Pièces à exporter en couleurs : découpage de chacune et bobines de l'AMS. */
+export interface ColorExportInput {
+  title: string;
+  parts: { part: Part; split: ColorSplit }[];
+  slots: { name: string; color: string }[];
+  bed: Vec3;
+}
+
+async function colorParts(input: ColorExportInput): Promise<{ parts: ThreeMfPart[]; warnings: string[] }> {
+  const engine = await enginePromise;
+  const warnings: string[] = [];
+  const parts: ThreeMfPart[] = [];
+  for (const { part, split } of input.parts) {
+    const regions = await engine.exportColorRegions(part, split);
+    parts.push({
+      name: part.name,
+      regions: regions.map((r) => {
+        const slot = input.slots[r.filament - 1];
+        const name = `${part.name} — ${slot?.name ?? `filament ${r.filament}`}`;
+        // une couleur peut compter plusieurs blocs (lettres d'un texte) : seule l'étanchéité compte ici
+        if (!isPrintable({ ...r.validation, components: 1 })) warnings.push(`« ${name} » : maillage à vérifier dans le logiciel d’impression.`);
+        return { name, slot: r.filament, color: slot?.color ?? '#9A9DA2', vertices: r.vertices, triangles: r.triangles };
+      }),
+    });
+  }
+  return { parts, warnings };
+}
 
 const enginesPromise = (async () => {
   const wasm = await Module({ locateFile: () => wasmUrl });
@@ -76,6 +107,31 @@ const api = {
     const engine = await enginePromise;
     const r = await engine.exportPart(part, fileName);
     return Comlink.transfer(r, [r.data]);
+  },
+  /** Volumes de chaque couleur (aperçu par élément, poids de filament) */
+  async colorRegions(part: Part, split: ColorSplit) {
+    const r = await (await enginePromise).colorRegions(part, split);
+    return Comlink.transfer(r, r.regions.flatMap((x) => transferables(x.mesh)));
+  },
+  /** Volumes de chaque couleur prêts pour le 3MF */
+  async exportColorRegions(part: Part, split: ColorSplit) {
+    const r = await (await enginePromise).exportColorRegions(part, split);
+    return Comlink.transfer(r, r.flatMap((x) => [x.vertices.buffer, x.triangles.buffer]));
+  },
+  /** 3MF multicolore (Bambu Studio) : une partie par couleur, reliée à son emplacement de l'AMS */
+  async export3mf(input: ColorExportInput) {
+    const { parts, warnings } = await colorParts(input);
+    const data = await buildThreeMf({ title: input.title, parts, bed: input.bed });
+    const slots = [...new Set(parts.flatMap((p) => p.regions.map((r) => r.slot)))].sort((a, b) => a - b);
+    return Comlink.transfer({ data, warnings, slots }, [data]);
+  },
+  /** Un STL par couleur et par pièce (à charger ensemble comme une seule pièce dans le logiciel) */
+  async exportColorStls(input: ColorExportInput) {
+    const { parts, warnings } = await colorParts(input);
+    const files = parts.flatMap((p) =>
+      p.regions.map((r) => ({ name: r.name, slot: r.slot, data: writeBinaryStl(toTriangleSoup(r.vertices, r.triangles, 3)) })),
+    );
+    return Comlink.transfer({ files, warnings }, files.map((f) => f.data));
   },
   async shellSketch(loops: Loop[], thickness: number, mode: 'revolve' | 'extrude') {
     return (await enginePromise).shellSketch(loops, thickness, mode);

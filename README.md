@@ -7,6 +7,8 @@ directement dans le navigateur : https://forge3d.web.app
   support de téléphone, image en relief.
 - **Éditeur** : pièces, aperçu 3D sur le plateau de l'imprimante, propriétés, vérifications avant
   impression, pauses de couleur et export STL.
+- **Multicolore** (Bambu Lab X2D et AMS) : un filament par élément ou par hauteur, aperçu en
+  couleurs et export **3MF** pour Bambu Studio.
 - **Atelier** : modélisation libre (formes solides ou trous, croquis 2D, extrusion, révolution).
 - **Découpe laser** : boîte à encoches, panneau gravé, porte-clés, marque-place… ; pièces sur une
   planche, découpe et gravures, vérifications et export **SVG / DXF** pour le laser du fablab.
@@ -142,7 +144,7 @@ La clé Anthropic ne se met jamais dans ces fichiers : uniquement dans le secret
 À chaque pull request et à chaque mise à jour de `main`, la CI exécute :
 
 - **ESLint** et **TypeScript** (mode strict) ;
-- **Vitest** (109 tests) : moteur géométrique, export STL relu comme un slicer, textes des
+- **Vitest** (127 tests) : moteur géométrique, export STL relu comme un slicer, textes des
   4 polices, croquis (vase Ø 64 × 100, paroi 2,5), les 6 modèles (STL valides sur la 5M Pro,
   trophée 250 mm avec pauses 7,8 / 8,2 / 58,2 mm), temps de calcul (< 300 ms par modèle
   courant), fichiers de projet, découpe laser (boîte à encoches assemblée en 3D sans

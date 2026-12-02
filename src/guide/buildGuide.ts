@@ -137,9 +137,13 @@ function templatesTable(list: DocTemplate[]): string {
 }
 
 function printersTable(): string {
-  const rows = PRINTERS.map((p) => [p.id === DEFAULT_PRINTER_ID ? `${p.name} (par défaut)` : p.name, dims(p.bed, 0)]);
-  rows.push(['Personnalisée', 'volume que vous saisissez']);
-  return table(['Imprimante', 'Volume d’impression (X × Y × Z)'], rows);
+  const rows = PRINTERS.map((p) => [
+    p.id === DEFAULT_PRINTER_ID ? `${p.name} (par défaut)` : p.name,
+    dims(p.bed, 0),
+    p.dualNozzleBed ? dims(p.dualNozzleBed, 1) : '—',
+  ]);
+  rows.push(['Personnalisée', 'volume que vous saisissez', '—']);
+  return table(['Imprimante', 'Volume d’impression (X × Y × Z)', 'Avec les deux buses'], rows);
 }
 
 function fontsList(): string {

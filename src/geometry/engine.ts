@@ -9,8 +9,9 @@ import { checkBed, checkFlat, checkManifold, checkOverhang, checkThin, findThinZ
 import { Arena, hashValue, LruCache } from './cache';
 import { toTriangleSoup, validateTriangleSoup } from './meshCheck';
 import { applyTransform, buildPrimitive, type LeafObject, type PrimitiveBuilders } from './primitives';
+import { objectFilament } from '../lib/filaments';
 import { writeBinaryStl } from './stl';
-import type { Bounds, ExportedFile, MeshData, ObjectEvaluation, PartEvaluation, PartReport } from './types';
+import type { Bounds, ColorSplit, ExportedFile, ExportedRegion, MeshData, ObjectEvaluation, PartColorRegions, PartEvaluation, PartReport } from './types';
 
 /** Angle au-delà duquel une arête est rendue vive dans l'aperçu (degrés). */
 const SHARP_ANGLE = 50;
@@ -36,6 +37,10 @@ export interface Engine {
   evaluateObject(obj: SceneObject): Promise<ObjectEvaluation>;
   analyzePart(part: Part, bed: Vec3): Promise<PartReport>;
   exportPart(part: Part, fileName: string): Promise<ExportedFile>;
+  /** Volumes de chaque couleur (module multicolore), pour l'aperçu et le poids de filament */
+  colorRegions(part: Part, split: ColorSplit): Promise<PartColorRegions>;
+  /** Volumes de chaque couleur dans l'orientation d'impression, prêts pour le 3MF */
+  exportColorRegions(part: Part, split: ColorSplit): Promise<ExportedRegion[]>;
   /** Creuse un croquis en paroi d'épaisseur constante */
   shellSketch(loops: Loop[], thickness: number, mode: 'revolve' | 'extrude'): Loop[];
   /**
@@ -216,7 +221,112 @@ export function createEngine(wasm: ManifoldToplevel, builders: PrimitiveBuilders
     return { printManifold, printMatrix };
   }
 
+  const regionCache = new LruCache<PartColorRegions>(24);
+
+  /**
+   * Volumes disjoints de chaque couleur, dans l'espace demandé.
+   * - Par élément : chaque objet de premier niveau prend son filament ; là où des objets se recouvrent,
+   *   le dernier de la liste l'emporte (un texte encastré dans une plaque garde sa couleur). Les trous
+   *   traversent toutes les couleurs, comme pour la pièce entière.
+   * - Par hauteur : la pièce, dans l'orientation d'impression, est coupée aux hauteurs des changements.
+   */
+  async function buildRegions(part: Part, split: ColorSplit, space: 'model' | 'print', arena: Arena, warnings: string[]) {
+    const { entry, evaluation } = await partEntry(part);
+    if (!entry) return { regions: [] as { filament: number; m: Manifold }[], evaluation };
+    const identity = evaluation.printMatrix.every((v, i) => v === (i % 5 === 0 ? 1 : 0));
+    const toPrint = (m: Manifold) => (identity ? m : arena.track(m.transform(evaluation.printMatrix as Parameters<Manifold['transform']>[0])));
+    const regions: { filament: number; m: Manifold }[] = [];
+
+    if (split.mode === 'height') {
+      if (space === 'model') throw new Error('Tranches par hauteur : seulement dans l’orientation d’impression');
+      // copie possédée par ce calcul (l'original appartient au cache)
+      const whole = arena.track(entry.printManifold.translate([0, 0, 0]));
+      const cuts = [Number.NEGATIVE_INFINITY, ...split.breaks, Number.POSITIVE_INFINITY];
+      for (let i = 0; i < cuts.length - 1; i++) {
+        let m = whole;
+        if (Number.isFinite(cuts[i])) m = arena.track(m.trimByPlane([0, 0, 1], cuts[i]));
+        if (Number.isFinite(cuts[i + 1])) m = arena.track(m.trimByPlane([0, 0, -1], -cuts[i + 1]));
+        if (!m.isEmpty()) regions.push({ filament: split.slots[i] ?? split.slots[split.slots.length - 1] ?? 1, m });
+      }
+    } else {
+      const solids: { filament: number; m: Manifold }[] = [];
+      const holes: Manifold[] = [];
+      for (const o of part.objects) {
+        if (o.hidden) continue;
+        const m = await evalObject(o, arena, warnings);
+        if (!m || m.isEmpty()) continue;
+        if (o.mode === 'hole') holes.push(m);
+        else solids.push({ filament: objectFilament(o), m });
+      }
+      const holeUnion = holes.length ? (holes.length === 1 ? holes[0] : arena.track(wasm.Manifold.union(holes))) : null;
+      const byFilament = new Map<number, Manifold[]>();
+      let later: Manifold | null = null;
+      for (let i = solids.length - 1; i >= 0; i--) {
+        const { filament, m } = solids[i];
+        const own: Manifold = later ? arena.track(m.subtract(later)) : m;
+        later = later ? arena.track(later.add(m)) : m;
+        if (own.isEmpty()) continue;
+        byFilament.set(filament, [...(byFilament.get(filament) ?? []), own]);
+      }
+      for (const filament of [...byFilament.keys()].sort((a, b) => a - b)) {
+        const list = byFilament.get(filament)!;
+        let m = list.length === 1 ? list[0] : arena.track(wasm.Manifold.union(list));
+        if (holeUnion) m = arena.track(m.subtract(holeUnion));
+        if (m.isEmpty()) continue;
+        regions.push({ filament, m: space === 'print' ? toPrint(m) : m });
+      }
+    }
+    // une même couleur peut revenir (tranches 1, 2, 1) : un seul volume par emplacement
+    const merged = new Map<number, Manifold[]>();
+    for (const r of regions) merged.set(r.filament, [...(merged.get(r.filament) ?? []), r.m]);
+    return {
+      regions: [...merged.entries()].map(([filament, list]) => ({ filament, m: list.length === 1 ? list[0] : arena.track(wasm.Manifold.union(list)) })),
+      evaluation,
+    };
+  }
+
   return {
+    async colorRegions(part, split) {
+      const hash = hashValue({ o: part.objects, p: part.printOrientation ?? 'asModeled', s: split });
+      const cached = regionCache.get(hash);
+      if (cached) return { ...cached, partId: part.id, regions: cached.regions.map((r) => ({ ...r, mesh: cloneMesh(r.mesh) })) };
+      const arena = new Arena();
+      const warnings: string[] = [];
+      try {
+        const { regions, evaluation } = await buildRegions(part, split, split.mode === 'height' ? 'print' : 'model', arena, warnings);
+        if (evaluation.status !== 'ok') return { partId: part.id, hash, status: evaluation.status, error: evaluation.error, regions: [] };
+        const result: PartColorRegions = {
+          partId: part.id,
+          hash,
+          status: 'ok',
+          regions: regions.map((r) => ({ filament: r.filament, volume: r.m.volume(), mesh: extractMesh(r.m, arena) })),
+        };
+        regionCache.set(hash, result);
+        return { ...result, regions: result.regions.map((r) => ({ ...r, mesh: cloneMesh(r.mesh) })) };
+      } catch (err) {
+        return { partId: part.id, hash, status: 'error', error: errorMessage(err), regions: [] };
+      } finally {
+        arena.dispose();
+      }
+    },
+
+    async exportColorRegions(part, split) {
+      const arena = new Arena();
+      try {
+        const { regions } = await buildRegions(part, split, 'print', arena, []);
+        if (!regions.length) throw new Error(`La pièce « ${part.name} » est vide.`);
+        return regions.map(({ filament, m }) => {
+          const clean = arena.track(m.simplify(EXPORT_TOLERANCE));
+          const raw = clean.getMesh();
+          const vertices = stridePositions(raw.vertProperties, raw.numProp);
+          const triangles = new Uint32Array(raw.triVerts);
+          return { filament, vertices, triangles, validation: validateTriangleSoup(toTriangleSoup(raw.vertProperties, raw.triVerts, raw.numProp)) };
+        });
+      } finally {
+        arena.dispose();
+      }
+    },
+
     async evaluatePart(part) {
       return (await partEntry(part)).evaluation;
     },
@@ -331,6 +441,7 @@ export function createEngine(wasm: ManifoldToplevel, builders: PrimitiveBuilders
     },
 
     clear() {
+      regionCache.clear();
       parts.clear();
       objects.clear();
       primitives.clear();

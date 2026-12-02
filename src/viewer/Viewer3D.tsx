@@ -38,6 +38,8 @@ export interface ViewerItem {
   /** Hauteurs (impression) où commence chaque couleur suivante */
   breaks: number[];
   colors: string[];
+  /** Couleurs par élément (module multicolore) : un maillage par filament, à la place des tranches */
+  regions?: { key: string; mesh: MeshData; color: string }[];
 }
 
 export interface ViewerOverlay {
@@ -234,8 +236,28 @@ function PartMesh({ item, layout, offsetX }: { item: ViewerItem; layout: 'assemb
     invalidate();
   }, [uniforms, printMatrix, item.breaks, item.colors, invalidate]);
 
+  if (item.regions?.length) {
+    return (
+      <group matrixAutoUpdate={false} matrix={objectMatrix}>
+        {item.regions.map((r) => (
+          <RegionMesh key={r.key} region={r} />
+        ))}
+      </group>
+    );
+  }
   if (!geometry) return null;
   return <mesh geometry={geometry} material={material} matrixAutoUpdate={false} matrix={objectMatrix} />;
+}
+
+/** Volume d'une couleur (aperçu par élément). */
+function RegionMesh({ region }: { region: { key: string; mesh: MeshData; color: string } }) {
+  const geometry = useMeshGeometry(region.mesh, region.key);
+  if (!geometry) return null;
+  return (
+    <mesh geometry={geometry}>
+      <meshStandardMaterial color={region.color} roughness={0.62} metalness={0.08} />
+    </mesh>
+  );
 }
 
 function Overlay({

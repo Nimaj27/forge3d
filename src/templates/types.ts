@@ -66,6 +66,14 @@ export function obj(
   };
 }
 
+/**
+ * Relief d'une autre couleur (texte, cadre, logo) : filament 2 quand la pièce est colorée « par élément »
+ * avec un module multicolore. Sans effet sur les couleurs par hauteur.
+ */
+export function relief(o: Record<string, unknown>): Record<string, unknown> {
+  return { ...o, filament: 2 };
+}
+
 /** Assemble et valide la scène d'un modèle. */
 export function templateScene(
   id: TemplateId,

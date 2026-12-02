@@ -206,6 +206,33 @@ Format : date — décision — raison. Les écarts au brief ou aux maquettes so
 - Pas de régénération automatique par un commit de la CI : un commit de robot sur `main` ajouterait
   des droits d'écriture et des conflits possibles ; le test suffit à garantir la cohérence.
 
+## 2026-12-02 — Multicolore : Bambu Lab X2D et AMS (1.3.0)
+
+- **X2D** : volumes de la fiche technique Bambu Lab (buse principale 256 × 256 × 260 mm ; deux
+  buses 235,5 × 256 × 256 mm, champ `dualNozzleBed`). La 5M Pro reste l'imprimante par défaut des
+  nouveaux visiteurs ; le choix est mémorisé par appareil.
+- **Réglage AMS par appareil** (`settings.ams` : activé, emplacements couleur/nom/matière) et non
+  dans le projet : ce sont les bobines de la machine, pas une propriété de l'objet. Le projet garde
+  seulement le numéro d'emplacement de chaque élément (`filament`) et le mode de la pièce
+  (`colorMode`).
+- **Couleur par élément** sur les objets de premier niveau (un groupe colore tout son contenu).
+  Recouvrements : le dernier de la liste l'emporte (le texte encastré de 0,5 mm reste visible) ; les
+  trous traversent toutes les couleurs. Volumes disjoints calculés dans le worker.
+- **Par hauteur avec l'AMS** : la pièce est coupée aux hauteurs de changement (plans calés sur les
+  couches) en volumes de couleurs différentes, plutôt qu'un G-code de changement : le 3MF reste
+  simple et Bambu Studio fait le changement sans pause. Une couleur choisie avant l'AMS va à
+  l'emplacement le plus proche à l'œil (écart CIELAB ; l'écart RVB rapprochait le gris de l'or).
+- **3MF** : objet à composants (une partie par couleur) + `Metadata/model_settings.config` avec
+  l'« extruder » de chaque partie, format lu par Bambu Studio et OrcaSlicer ; `basematerials` en plus
+  pour les autres logiciels. Pas de `project_settings.config` (il faudrait les profils complets de
+  l'imprimante) : Bambu Studio ouvre le fichier en « géométrie et couleurs » et garde ses réglages.
+  Non vérifié ici dans Bambu Studio lui-même (pas de logiciel de bureau dans l'environnement) : à
+  confirmer au premier essai ; repli : STL par couleur.
+- Le 3MF et les STL par couleur sont assemblés dans le worker (aucun maillage sur le thread
+  principal).
+- Écarts à la maquette : pas de lien « Gérer les filaments » dans les propriétés (le panneau est à un
+  clic dans l'en-tête) ; poids « ≈ g » calculé sur un remplissage plein.
+
 ## 2026-12-01 — Calculs simultanés dans le worker (1.2.1)
 
 - **Constat** : le worker traite plusieurs demandes à la fois (pièce, objets, vérifications) ; elles

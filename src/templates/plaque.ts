@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { FONT_IDS } from '../../shared/scene';
 import { rectLoop } from './shapes';
-import { obj, snapToLayer, templateScene, type TemplateDef } from './types';
+import { obj, relief, snapToLayer, templateScene, type TemplateDef } from './types';
 
 export const schema = z.object({
   largeur: z.number().min(30).max(250).default(150),
@@ -76,18 +76,18 @@ export const plaque: TemplateDef<PlaqueParams> = {
       const r = Math.max(0, p.arrondi - margin);
       const c = p.largeurCadre;
       objects.push(
-        obj('cadre', 'Cadre', 'sketch', { loops: [rectLoop(w, h, r), rectLoop(w - 2 * c, h - 2 * c, Math.max(0, r - c))], op: 'extrude', height: p.relief + 0.5 }, { position: [0, 0, top] }),
+        relief(obj('cadre', 'Cadre', 'sketch', { loops: [rectLoop(w, h, r), rectLoop(w - 2 * c, h - 2 * c, Math.max(0, r - c))], op: 'extrude', height: p.relief + 0.5 }, { position: [0, 0, top] })),
       );
     }
     const logoW = p.logo ? p.largeurLogo : 0;
     const shift = p.logo ? (logoW + 6) / 2 : 0;
     if (p.texte.trim()) {
       objects.push(
-        obj('texte', 'Texte', 'text', { text: p.texte, font: p.police, capHeight: p.hauteurLettres, depth: p.relief + 0.5, lineSpacing: 1.45 }, { position: [shift, 0, top] }),
+        relief(obj('texte', 'Texte', 'text', { text: p.texte, font: p.police, capHeight: p.hauteurLettres, depth: p.relief + 0.5, lineSpacing: 1.45 }, { position: [shift, 0, top] })),
       );
     }
     if (p.logo) {
-      objects.push(obj('logo', 'Logo', 'image', { src: p.logo, width: logoW, mode: 'threshold', maxHeight: p.relief + 0.5 }, { position: [-p.largeur / 2 + logoW / 2 + 10, 0, top] }));
+      objects.push(relief(obj('logo', 'Logo', 'image', { src: p.logo, width: logoW, mode: 'threshold', maxHeight: p.relief + 0.5 }, { position: [-p.largeur / 2 + logoW / 2 + 10, 0, top] })));
     }
     if (p.trous !== 'aucun') {
       const dx = p.largeur / 2 - (margin + (p.cadre ? p.largeurCadre : 0) + p.diametreTrou / 2 + 2);
