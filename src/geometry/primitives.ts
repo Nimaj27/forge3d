@@ -24,6 +24,7 @@ export interface PrimitiveBuilders {
   text?: (wasm: ManifoldToplevel, obj: Extract<SceneObject, { kind: 'text' }>, warnings: string[]) => Promise<Manifold | null>;
   svg?: (wasm: ManifoldToplevel, obj: Extract<SceneObject, { kind: 'svg' }>, warnings: string[]) => Promise<Manifold | null>;
   image?: (wasm: ManifoldToplevel, obj: Extract<SceneObject, { kind: 'image' }>, warnings: string[]) => Promise<Manifold | null>;
+  mesh?: (wasm: ManifoldToplevel, obj: Extract<SceneObject, { kind: 'mesh' }>, warnings: string[]) => Promise<Manifold | null>;
 }
 
 const EPS = 1e-4;
@@ -58,6 +59,9 @@ export async function buildPrimitive(
       break;
     case 'image':
       if (builders.image) return builders.image(wasm, obj, warnings);
+      break;
+    case 'mesh':
+      if (builders.mesh) return builders.mesh(wasm, obj, warnings);
       break;
   }
   warnings.push(`Objet « ${obj.name || obj.kind} » : type non pris en charge.`);

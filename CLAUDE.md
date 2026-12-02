@@ -49,6 +49,8 @@ src/ai/                Conversation avec l'IA (appel de la Cloud Function)
 src/projects/          Projets : IndexedDB, Firestore, fichiers .forge3d.json
 src/lib/filaments.ts   Module multicolore (AMS) : emplacements, découpage en couleurs
 src/lib/threemf.ts     Export 3MF multicolore (Bambu Studio : model_settings.config)
+src/geometry/modelImport.ts  Import STL/3MF (lecture, réparation, unités) ; maillages du projet :
+                       scene.assets + registre du worker (meshAsset.ts, meshSync.ts)
 functions/             Cloud Function `generateScene` (IA, europe-west1, Node 22)
 e2e/                   Tests Playwright (parcours + accessibilité axe)
 src/guide/             Générateur du mode d'emploi (MODE_EMPLOI.md) et son test

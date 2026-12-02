@@ -206,6 +206,35 @@ Format : date — décision — raison. Les écarts au brief ou aux maquettes so
 - Pas de régénération automatique par un commit de la CI : un commit de robot sur `main` ajouterait
   des droits d'écriture et des conflits possibles ; le test suffit à garantir la cohérence.
 
+## 2026-12-02 — Import STL et 3MF (1.4.0)
+
+- **Objet `mesh`** (« maillage importé ») qui désigne une ressource du projet
+  (`scene.assets.meshes[empreinte]`, sommets Float32 et triangles Uint32 en base64). Les paramètres de
+  l'objet ne contiennent que l'empreinte : les calculs et l'historique (annuler) ne recopient pas les
+  mégaoctets du maillage, et un même fichier importé deux fois n'est gardé qu'une fois.
+- **Worker** : le thread principal envoie chaque maillage une seule fois (`putMesh`, suivi par
+  empreinte) ; le moteur l'attend s'il arrive après la demande de calcul (projet en cours
+  d'ouverture). Lecture, réparation et recentrage se font dans le worker (`inspectModel` puis
+  `finishImport`), jamais sur le thread principal.
+- **Réparation** : soudure des sommets (1/10 000 mm), triangles dégénérés et en double retirés ;
+  si Manifold refuse encore le maillage, orientation cohérente (parcours des voisins, volume positif)
+  et trous bouchés en éventail ; au-delà, message d'erreur (réparer d'abord dans le logiciel). Le
+  maillage gardé est celui rendu par Manifold (fermé, soudé).
+- **3MF** lu sans analyseur XML (indisponible dans un worker) : expressions régulières ciblées sur
+  le 3MF de base, les composants `p:path` de Bambu Studio, `model_settings.config` (noms,
+  emplacements) et `project_settings.config` (couleurs des filaments). Les couleurs peintes au
+  pinceau (par triangle) ne sont pas reprises.
+- **Recentrage** : chaque objet du fichier est ramené au centre de sa base (convention Forge3D) ;
+  « Tout dans une pièce » garde la disposition d'origine, l'ensemble centré.
+- **Poser sur une face** : plus grande face de l'enveloppe convexe (normales regroupées) amenée vers
+  le bas ; angles d'Euler dans la convention de la Scène (X puis Y puis Z, axes fixes).
+- **Limites** : 150 Mo et 2 millions de triangles par fichier. Sauvegarde en ligne limitée à 900 Ko
+  par projet (document Firestore) : au-delà, le projet reste sur l'appareil et dans l'export
+  `.forge3d.json` (pas de Cloud Storage : il demanderait le forfait Blaze).
+- Écarts à la maquette : les cases « Poser à plat / Centrer » de la fenêtre d'import sont remplacées
+  par une phrase (c'est toujours fait) ; le nombre de triangles n'est pas affiché dans les propriétés.
+- L'IA ne reçoit ni les maillages ni les ressources (`sceneForAi`), et son outil ne peut pas en créer.
+
 ## 2026-12-02 — Multicolore : Bambu Lab X2D et AMS (1.3.0)
 
 - **X2D** : volumes de la fiche technique Bambu Lab (buse principale 256 × 256 × 260 mm ; deux

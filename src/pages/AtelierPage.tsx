@@ -13,6 +13,7 @@ import { GIZMO_TOOLS as TOOLS, SHAPES } from '../atelier/catalog';
 import { useObjectMeshes } from '../atelier/useObjectMeshes';
 import { ChecksPanel, StatusPill } from '../components/ChecksPanel';
 import { Icon, type IconName } from '../components/Icon';
+import { ImportDialog, ImportModelButton } from '../components/ImportDialog';
 import { ObjectProperties } from '../components/ObjectProperties';
 import { PartTree } from '../components/PartTree';
 import { toast } from '../components/Toast';
@@ -97,6 +98,8 @@ export function AtelierPage() {
           <Icon name="sketch" />
           Dessiner un croquis 2D
         </Link>
+        <ImportModelButton className="btn btn--dashed add-model" />
+        <ImportDialog />
         <div className="row-between">
           <span className="eyebrow">Objets de la scène</span>
           <button type="button" className="btn btn--sm btn--ghost" onClick={actions.newScene}>
@@ -475,7 +478,9 @@ function MobileAtelier({
             {s.label}
           </button>
         ))}
+        <ImportModelButton className="shape-btn shape-btn--sm" iconSize={22} label="Fichier 3D" />
       </div>
+      <ImportDialog />
       <section className="m-atelier__props" aria-label="Propriétés de la forme">
         <div role="group" aria-label="Manipulation" className="segmented segmented--grid">
           {TOOLS.map((t) => (

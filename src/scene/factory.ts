@@ -20,6 +20,7 @@ const DEFAULT_NAMES: Record<ObjectKind, string> = {
   image: 'Image',
   svg: 'Dessin',
   loft: 'Coque',
+  mesh: 'Modèle importé',
   group: 'Groupe',
 };
 

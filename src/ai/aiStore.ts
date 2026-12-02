@@ -3,6 +3,7 @@
  */
 import { create } from 'zustand';
 import type { Scene } from '../../shared/scene';
+import { sceneForAi } from '../../shared/scene';
 import { FUNCTIONS_REGION, getFirebaseApp } from '../firebase/app';
 
 export interface AiMessage {
@@ -96,7 +97,10 @@ export const useAiStore = create<AiState>()((set, get) => ({
         prompt: prompt.trim(),
         imageBase64: image?.data,
         imageMediaType: image?.mediaType,
-        currentScene: currentScene ?? get().scene ?? undefined,
+        currentScene: (() => {
+          const s = currentScene ?? get().scene;
+          return s ? sceneForAi(s) : undefined;
+        })(),
         history,
         printer,
       });

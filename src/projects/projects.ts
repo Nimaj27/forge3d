@@ -140,7 +140,7 @@ export async function listProjects(): Promise<CloudProject[]> {
 
 export async function saveProject(scene: Scene, thumbnail: string | undefined, id?: string | null): Promise<string> {
   const json = JSON.stringify(scene);
-  if (json.length > MAX_PROJECT_BYTES) throw new Error('Projet trop lourd pour être enregistré en ligne (images trop grandes). Utilisez l’export .forge3d.json.');
+  if (json.length > MAX_PROJECT_BYTES) throw new Error('Projet trop lourd pour être enregistré en ligne (images ou modèles importés trop grands) : il reste enregistré sur cet appareil. Pour le garder ailleurs, utilisez l’export .forge3d.json.');
   const { fs, firestore, uid } = await db();
   const data = {
     name: (scene.name || 'Sans titre').slice(0, 120),

@@ -10,6 +10,7 @@ import { Arena, hashValue, LruCache } from './cache';
 import { toTriangleSoup, validateTriangleSoup } from './meshCheck';
 import { applyTransform, buildPrimitive, type LeafObject, type PrimitiveBuilders } from './primitives';
 import { objectFilament } from '../lib/filaments';
+import { alignToDown, eulerXYZ } from '../lib/rotation';
 import { writeBinaryStl } from './stl';
 import type { Bounds, ColorSplit, ExportedFile, ExportedRegion, MeshData, ObjectEvaluation, PartColorRegions, PartEvaluation, PartReport } from './types';
 
@@ -39,6 +40,8 @@ export interface Engine {
   exportPart(part: Part, fileName: string): Promise<ExportedFile>;
   /** Volumes de chaque couleur (module multicolore), pour l'aperçu et le poids de filament */
   colorRegions(part: Part, split: ColorSplit): Promise<PartColorRegions>;
+  /** « Poser sur une face » : rotation qui pose la plus grande face de l'objet sur le plateau, et hauteur à donner */
+  layFlat(obj: SceneObject): Promise<{ rotation: Vec3; z: number } | null>;
   /** Volumes de chaque couleur dans l'orientation d'impression, prêts pour le 3MF */
   exportColorRegions(part: Part, split: ColorSplit): Promise<ExportedRegion[]>;
   /** Creuse un croquis en paroi d'épaisseur constante */
@@ -305,6 +308,44 @@ export function createEngine(wasm: ManifoldToplevel, builders: PrimitiveBuilders
         return { ...result, regions: result.regions.map((r) => ({ ...r, mesh: cloneMesh(r.mesh) })) };
       } catch (err) {
         return { partId: part.id, hash, status: 'error', error: errorMessage(err), regions: [] };
+      } finally {
+        arena.dispose();
+      }
+    },
+
+    async layFlat(obj) {
+      const arena = new Arena();
+      try {
+        const base = obj.kind === 'group' ? await evalObjects(obj.children, arena, []) : await primitive(obj, [], arena);
+        if (!base || base.isEmpty()) return null;
+        const s = obj.transform.scale;
+        const scaled = s ? arena.track(base.scale(s)) : base;
+        const hull = arena.track(scaled.hull());
+        const mesh = hull.getMesh();
+        const v = mesh.vertProperties;
+        const n = mesh.numProp;
+        const t = mesh.triVerts;
+        // faces de l'enveloppe convexe regroupées par normale : la plus grande surface l'emporte
+        const areas = new Map<string, { area: number; normal: Vec3 }>();
+        for (let i = 0; i < t.length; i += 3) {
+          const [a, b, c] = [t[i] * n, t[i + 1] * n, t[i + 2] * n];
+          const u: Vec3 = [v[b] - v[a], v[b + 1] - v[a + 1], v[b + 2] - v[a + 2]];
+          const w: Vec3 = [v[c] - v[a], v[c + 1] - v[a + 1], v[c + 2] - v[a + 2]];
+          const cr: Vec3 = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+          const len = Math.hypot(...cr);
+          if (len < 1e-9) continue;
+          const nrm: Vec3 = [cr[0] / len, cr[1] / len, cr[2] / len];
+          const key = nrm.map((x) => Math.round(x * 500)).join(',');
+          const e = areas.get(key);
+          if (e) e.area += len / 2;
+          else areas.set(key, { area: len / 2, normal: nrm });
+        }
+        let best: { area: number; normal: Vec3 } | null = null;
+        for (const e of areas.values()) if (!best || e.area > best.area + 1e-6) best = e;
+        if (!best) return null;
+        const rotation = eulerXYZ(alignToDown(best.normal));
+        const rotated = arena.track(scaled.rotate(rotation));
+        return { rotation, z: -rotated.boundingBox().min[2] };
       } finally {
         arena.dispose();
       }

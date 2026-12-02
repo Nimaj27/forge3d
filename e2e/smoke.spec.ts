@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import JSZip from 'jszip';
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1440) < 900;
 
@@ -99,6 +100,85 @@ test('multicolore : X2D + AMS → plaque colorée par élément → 3MF', async 
     const serious = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
     expect(serious.map((v) => `${v.id} : ${v.nodes.length} élément(s) — ${v.nodes[0]?.target.join(' ')}`)).toEqual([]);
   }
+});
+
+/** Cube (12 triangles) de côté `s`, décalé de `o`, en STL binaire ou en soupe de triangles. */
+function cubeTriangles(s: number, o: [number, number, number] = [0, 0, 0]): number[][][] {
+  const v = (x: number, y: number, z: number) => [o[0] + x * s, o[1] + y * s, o[2] + z * s];
+  const p = [v(0, 0, 0), v(1, 0, 0), v(1, 1, 0), v(0, 1, 0), v(0, 0, 1), v(1, 0, 1), v(1, 1, 1), v(0, 1, 1)];
+  const q = (a: number, b: number, c: number, d: number) => [
+    [p[a], p[b], p[c]],
+    [p[a], p[c], p[d]],
+  ];
+  return [...q(0, 3, 2, 1), ...q(4, 5, 6, 7), ...q(0, 1, 5, 4), ...q(2, 3, 7, 6), ...q(1, 2, 6, 5), ...q(3, 0, 4, 7)];
+}
+
+function stlBuffer(tris: number[][][]): Buffer {
+  const buf = Buffer.alloc(84 + tris.length * 50);
+  buf.writeUInt32LE(tris.length, 80);
+  tris.forEach((t, i) => {
+    let off = 84 + i * 50 + 12;
+    for (const pt of t)
+      for (const c of pt) {
+        buf.writeFloatLE(c, off);
+        off += 4;
+      }
+  });
+  return buf;
+}
+
+async function towerThreeMf(): Promise<Buffer> {
+  const object = (id: number, tris: number[][][]) =>
+    `<object id="${id}" type="model"><mesh><vertices>${tris.flat().map((pt) => `<vertex x="${pt[0]}" y="${pt[1]}" z="${pt[2]}"/>`).join('')}</vertices><triangles>${tris.map((_, i) => `<triangle v1="${i * 3}" v2="${i * 3 + 1}" v3="${i * 3 + 2}"/>`).join('')}</triangles></mesh></object>`;
+  const zip = new JSZip();
+  zip.file('_rels/.rels', '<Relationships><Relationship Target="/3D/3dmodel.model" Id="rel0"/></Relationships>');
+  zip.file(
+    '3D/3dmodel.model',
+    `<model unit="millimeter"><resources>${object(1, cubeTriangles(30))}${object(2, cubeTriangles(10, [10, 10, 30]))}<object id="3"><components><component objectid="1"/><component objectid="2"/></components></object>${object(4, cubeTriangles(15))}</resources><build><item objectid="3"/><item objectid="4" transform="1 0 0 0 1 0 0 0 1 60 0 0"/></build></model>`,
+  );
+  zip.file(
+    'Metadata/model_settings.config',
+    '<config><object id="3"><metadata key="name" value="Tour"/><part id="1" subtype="normal_part"><metadata key="name" value="Corps"/><metadata key="extruder" value="1"/></part><part id="2" subtype="normal_part"><metadata key="name" value="Chapeau"/><metadata key="extruder" value="2"/></part></object><object id="4"><metadata key="name" value="Socle"/><metadata key="extruder" value="1"/></object></config>',
+  );
+  return zip.generateAsync({ type: 'nodebuffer' });
+}
+
+test('import : STL en pouces converti, puis modifiable en entier', async ({ page }) => {
+  await page.goto('/editeur');
+  if (isPhone(page)) await page.getByRole('tab', { name: 'Éléments' }).click();
+  await page.locator('input[type=file][accept*=".stl"]').first().setInputFiles({ name: 'support.stl', mimeType: 'model/stl', buffer: stlBuffer(cubeTriangles(2)) });
+  const dialog = page.getByRole('dialog', { name: 'Importer un fichier 3D' });
+  await expect(dialog.getByText('Très petit')).toBeVisible();
+  await dialog.getByRole('button', { name: /× 25,4/ }).click();
+  await dialog.getByRole('button', { name: 'Importer', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  if (isPhone(page)) await page.getByRole('tab', { name: 'Propriétés' }).click();
+  await expect(page.getByText('Maillage importé · support.stl')).toBeVisible();
+  await expect(page.getByLabel('Largeur en millimètres', { exact: true })).toHaveValue('50,8');
+  await noHorizontalScroll(page);
+});
+
+test('import : 3MF bicolore → deux pièces, couleurs reliées à l’AMS → export 3MF', async ({ page }) => {
+  test.skip(isPhone(page), 'vérifié sur ordinateur');
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'forge3d-settings',
+      JSON.stringify({ state: { printerId: 'bambu-x2d', ams: { enabled: true, slots: [{ color: '#F2F2EE', name: 'Blanc', material: 'PLA' }, { color: '#D7263D', name: 'Rouge', material: 'PLA' }] } }, version: 1 }),
+    ),
+  );
+  await page.goto('/editeur');
+  await page.locator('input[type=file][accept*=".stl"]').first().setInputFiles({ name: 'tour.3mf', mimeType: 'model/3mf', buffer: await towerThreeMf() });
+  const dialog = page.getByRole('dialog', { name: 'Importer un fichier 3D' });
+  await expect(dialog.getByText('Couleurs du fichier → emplacements de l’AMS')).toBeVisible();
+  const audit = await new AxeBuilder({ page }).include('.import-dialog').withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(audit.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([]);
+  await dialog.getByRole('button', { name: 'Importer 2 objets' }).click();
+  await expect(page.getByRole('button', { name: 'Tour', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Socle', exact: true })).toBeVisible();
+  await expect(page.getByText('2 couleurs, toutes dans l’AMS (emplacements 1 et 2)').first()).toBeVisible();
+  const download = page.waitForEvent('download');
+  await page.locator('.export-actions .btn--primary').click();
+  expect((await download).suggestedFilename()).toMatch(/\.3mf$/);
 });
 
 test('laser : galerie → boîte à encoches → prêt à découper → SVG et DXF', async ({ page }) => {

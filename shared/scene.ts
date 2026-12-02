@@ -129,6 +129,28 @@ export const sketchParamsSchema = z.object({
   segments: segmentsSchema.default(96),
 });
 
+/** Empreinte (16 caractères hexadécimaux) d'un maillage importé */
+export const assetIdSchema = z.string().regex(/^[0-9a-f]{16}$/);
+
+/**
+ * Maillage importé (STL, 3MF) : renvoie au maillage gardé dans `scene.assets.meshes`, recentré à l'import
+ * sur le centre de sa base. Il se transforme en entier (échelle, rotation, position).
+ */
+export const meshParamsSchema = z.object({
+  asset: assetIdSchema,
+  /** Fichier d'origine (affichage) */
+  source: z.string().max(200).default(''),
+});
+
+/** Maillage d'un fichier importé, gardé dans le projet (soudé, réparé, en mm). */
+export const meshAssetSchema = z.object({
+  name: z.string().max(200).default(''),
+  /** Sommets x, y, z (Float32 petit-boutiste), en base64 */
+  vertices: z.string().max(80_000_000),
+  /** Triangles (3 × Uint32 petit-boutiste), en base64 */
+  triangles: z.string().max(80_000_000),
+});
+
 export const imageParamsSchema = z.object({
   /** Image en data URL (PNG, JPEG…) */
   src: z.string().max(8_000_000),
@@ -182,7 +204,7 @@ const baseObject = {
   filament: z.number().int().min(1).max(16).optional(),
 };
 
-export const OBJECT_KINDS = ['box', 'cylinder', 'sphere', 'cone', 'tube', 'text', 'sketch', 'image', 'svg', 'loft', 'group'] as const;
+export const OBJECT_KINDS = ['box', 'cylinder', 'sphere', 'cone', 'tube', 'text', 'sketch', 'image', 'svg', 'loft', 'mesh', 'group'] as const;
 export type ObjectKind = (typeof OBJECT_KINDS)[number];
 
 const boxObject = z.object({ ...baseObject, kind: z.literal('box'), params: boxParamsSchema });
@@ -195,6 +217,7 @@ const sketchObject = z.object({ ...baseObject, kind: z.literal('sketch'), params
 const imageObject = z.object({ ...baseObject, kind: z.literal('image'), params: imageParamsSchema });
 const svgObject = z.object({ ...baseObject, kind: z.literal('svg'), params: svgParamsSchema });
 const loftObject = z.object({ ...baseObject, kind: z.literal('loft'), params: loftParamsSchema });
+const meshObject = z.object({ ...baseObject, kind: z.literal('mesh'), params: meshParamsSchema });
 
 type LeafObject =
   | z.output<typeof boxObject>
@@ -206,7 +229,8 @@ type LeafObject =
   | z.output<typeof sketchObject>
   | z.output<typeof imageObject>
   | z.output<typeof svgObject>
-  | z.output<typeof loftObject>;
+  | z.output<typeof loftObject>
+  | z.output<typeof meshObject>;
 
 export interface GroupObject {
   id: string;
@@ -244,6 +268,7 @@ export const sceneObjectSchema: z.ZodType<SceneObject> = z.lazy(() =>
     imageObject,
     svgObject,
     loftObject,
+    meshObject,
     groupObject as unknown as typeof boxObject,
   ]),
 ) as unknown as z.ZodType<SceneObject>;
@@ -283,6 +308,8 @@ export const sceneSchema = z.object({
 
   /** Design de découpe laser (Atelier › Laser), sauvegardé avec le projet */
   laser: laserDesignSchema.optional(),
+  /** Ressources du projet : maillages importés (STL, 3MF), désignés par leur empreinte */
+  assets: z.object({ meshes: z.record(assetIdSchema, meshAssetSchema).default({}) }).optional(),
 });
 
 export type Transform = z.output<typeof transformSchema>;
@@ -296,6 +323,8 @@ export type SketchParams = z.output<typeof sketchParamsSchema>;
 export type ImageParams = z.output<typeof imageParamsSchema>;
 export type SvgParams = z.output<typeof svgParamsSchema>;
 export type LoftParams = z.output<typeof loftParamsSchema>;
+export type MeshParams = z.output<typeof meshParamsSchema>;
+export type MeshAsset = z.output<typeof meshAssetSchema>;
 export type Segment = z.output<typeof segmentSchema>;
 export type Loop = z.output<typeof loopSchema>;
 export type Part = z.output<typeof partSchema>;
@@ -347,6 +376,21 @@ export function walkObjects(objects: readonly SceneObject[], fn: (o: SceneObject
   }
 }
 
+function withoutMeshes(objects: readonly SceneObject[]): SceneObject[] {
+  return objects.filter((o) => o.kind !== 'mesh').map((o) => (o.kind === 'group' ? { ...o, children: withoutMeshes(o.children) } : o));
+}
+
+/**
+ * Scène transmise à l'IA : sans les modèles importés (maillages lourds, que l'IA ne sait pas modifier)
+ * ni le design laser.
+ */
+export function sceneForAi(scene: Scene): Scene {
+  const { assets: _assets, laser: _laser, ...rest } = scene;
+  void _assets;
+  void _laser;
+  return { ...rest, parts: scene.parts.map((p) => ({ ...p, objects: withoutMeshes(p.objects) })) };
+}
+
 /** Libellés français des types d'objets. */
 export const KIND_LABELS: Record<ObjectKind, string> = {
   box: 'cube',
@@ -359,5 +403,6 @@ export const KIND_LABELS: Record<ObjectKind, string> = {
   image: 'image',
   svg: 'dessin SVG',
   loft: 'coque',
+  mesh: 'maillage importé',
   group: 'groupe',
 };

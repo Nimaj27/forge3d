@@ -3,6 +3,7 @@
  */
 import { useId } from 'react';
 import { FilamentPicker } from './FilamentPicker';
+import { MeshFields } from './MeshFields';
 import { Link } from 'react-router';
 import { FONT_IDS, FONT_INFO, KIND_LABELS, type SceneObject, type Vec3 } from '../../shared/scene';
 import { degrees, formatNumber, mm } from '../lib/format';
@@ -315,6 +316,8 @@ function KindFields({ object, set }: { object: SceneObject; set: (patch: Record<
     }
     case 'loft':
       return <p className="props__hint">Coque continue de {object.params.sections.length} sections octogonales.</p>;
+    case 'mesh':
+      return <MeshFields object={object} />;
     case 'group':
       return <p className="props__hint">Groupe de {object.children.length} objet(s) : les trous du groupe percent ses solides.</p>;
   }

@@ -70,6 +70,12 @@ function lab(hex: string): [number, number, number] {
   return [116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))];
 }
 
+/** Écart de couleur perçu (CIELAB) : au-delà d'environ 25, deux couleurs se distinguent nettement. */
+export function colorDistance(a: string, b: string): number {
+  const [x, y] = [lab(a), lab(b)];
+  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
+}
+
 /**
  * Emplacement dont la bobine a la couleur la plus proche (couleurs « par hauteur », choisies librement
  * avant l'AMS) : même couleur → cet emplacement ; sinon la plus proche à l'œil (écart CIELAB).
