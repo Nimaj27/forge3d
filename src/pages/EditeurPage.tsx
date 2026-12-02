@@ -9,6 +9,8 @@ import { ChecksPanel, StatusPill } from '../components/ChecksPanel';
 import { ColorBar } from '../components/ColorBar';
 import { ColorExportExtras, ExportButton, useExport, useExportLabel } from '../components/ExportButton';
 import { FilamentPicker } from '../components/FilamentPicker';
+import { ImportDialog, ImportModelButton, useImportStore } from '../components/ImportDialog';
+import { isModelFile } from '../editor/modelImport';
 import { PrinterSettings } from '../components/PrinterSelect';
 import { colorChecks } from '../editor/colorChecks';
 import { Segmented } from '../components/fields';
@@ -62,6 +64,7 @@ export function EditeurPage() {
   const preset: ViewPreset = viewChoice === 'face' ? 'face' : 'iso';
   const activePart = scene.parts.find((p) => p.id === activePartId) ?? scene.parts[0];
 
+  const drop = useModelDrop();
   const onFix = (partId: string, fix: CheckFix) => {
     useSceneStore.getState().updatePart(partId, (p) => applyFix(p, fix, view.evaluations[partId]));
   };
@@ -84,6 +87,7 @@ export function EditeurPage() {
   const b = view.bounds;
   return (
     <div className="workspace">
+      <ImportDialog />
       <aside className="panel panel--left" aria-label="Pièces du projet">
         <ProjectHeading />
         <PartTree
@@ -109,8 +113,13 @@ export function EditeurPage() {
           {view.evaluating && <span className="spinner" aria-label="Calcul en cours" />}
           <StatusPill level={view.status} />
         </div>
-        <div className="viewer-frame">
+        <div className={`viewer-frame ${drop.dropping ? 'is-dropping' : ''}`} {...drop.handlers}>
           {viewer}
+          {drop.dropping && (
+            <span className="drop-hint">
+              <Icon name="upload" size={18} /> Déposez le fichier STL ou 3MF pour l’ajouter au projet
+            </span>
+          )}
           <span className="viewer-badge viewer-badge--tl">
             Plateau {formatNumber(printer.bed[0], 0)} × {formatNumber(printer.bed[1], 0)} mm
           </span>
@@ -275,6 +284,7 @@ function AddButtons() {
         <Icon name="plus" size={16} />
         Pièce
       </button>
+      <ImportModelButton />
     </div>
   );
 }
@@ -394,6 +404,7 @@ function MobileEditor({
 
   return (
     <div className="m-editor">
+      <ImportDialog />
       <header className="mobile-header">
         <Link to="/modeles" className="icon-btn icon-btn--plain" aria-label="Retour aux modèles">
           <Icon name="back" size={22} />
@@ -541,4 +552,30 @@ function MobilePrinter() {
       <PrinterSettings headingLevel={3} />
     </details>
   );
+}
+
+/** Fichier STL ou 3MF déposé sur l'aperçu : ouvre la fenêtre d'import. */
+function useModelDrop() {
+  const [dropping, setDropping] = useState(false);
+  const hasFile = (e: React.DragEvent) => Array.from(e.dataTransfer.types).includes('Files');
+  return {
+    dropping,
+    handlers: {
+      onDragOver: (e: React.DragEvent) => {
+        if (!hasFile(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+        setDropping(true);
+      },
+      onDragLeave: () => setDropping(false),
+      onDrop: (e: React.DragEvent) => {
+        if (!hasFile(e)) return;
+        e.preventDefault();
+        setDropping(false);
+        const file = Array.from(e.dataTransfer.files).find(isModelFile);
+        if (file) useImportStore.getState().open(file);
+        else toast('Déposez un fichier STL ou 3MF.', 'warning');
+      },
+    },
+  };
 }

@@ -13,6 +13,8 @@ import { createBuilders } from './builders';
 import { createEngine } from './engine';
 import { createLaserEngine } from './laser';
 import type { ColorSplit, MeshData } from './types';
+import type { MeshArrays } from './meshAsset';
+import { finishImport, inspectModel } from './modelImport';
 import { isPrintable, toTriangleSoup } from './meshCheck';
 import { writeBinaryStl } from './stl';
 import { buildThreeMf, type ThreeMfPart } from '../lib/threemf';
@@ -45,9 +47,14 @@ async function colorParts(input: ColorExportInput): Promise<{ parts: ThreeMfPart
   return { parts, warnings };
 }
 
-const enginesPromise = (async () => {
+const wasmPromise = (async () => {
   const wasm = await Module({ locateFile: () => wasmUrl });
   wasm.setup();
+  return wasm;
+})();
+
+const enginesPromise = (async () => {
+  const wasm = await wasmPromise;
   const builders = createBuilders({
       loadFont: async (file) => {
         const res = await fetch(`/fonts/${file}`);
@@ -76,6 +83,7 @@ const enginesPromise = (async () => {
   return {
     engine: createEngine(wasm, builders),
     laser: createLaserEngine(wasm, { fonts: builders.fonts, decodeImage: builders.decodeImage }),
+    meshes: builders.meshes,
   };
 })();
 const enginePromise = enginesPromise.then((e) => e.engine);
@@ -88,6 +96,26 @@ const api = {
   async ready(): Promise<boolean> {
     await enginePromise;
     return true;
+  },
+  /** Import d'un fichier STL ou 3MF : lecture et réparation, résumé pour la fenêtre d'import */
+  async inspectModel(fileName: string, data: ArrayBuffer) {
+    const wasm = await wasmPromise;
+    return inspectModel(wasm, fileName, data);
+  },
+  /** Fin de l'import : maillages définitifs (gardés aussi dans le registre du worker) */
+  async finishImport(token: string, scale: number) {
+    const objects = finishImport(token, scale);
+    const { meshes } = await enginesPromise;
+    for (const o of objects) for (const p of o.parts) meshes.put(p.assetId, { vertices: p.vertices.slice(), triangles: p.triangles.slice() });
+    return Comlink.transfer(objects, objects.flatMap((o) => o.parts.flatMap((p) => [p.vertices.buffer, p.triangles.buffer])));
+  },
+  /** « Poser sur une face » d'un élément */
+  async layFlat(obj: SceneObject) {
+    return (await enginePromise).layFlat(obj);
+  },
+  /** Maillage importé du projet (envoyé une fois, retrouvé par son empreinte) */
+  async putMesh(id: string, mesh: MeshArrays) {
+    (await enginesPromise).meshes.put(id, mesh);
   },
   async evaluatePart(part: Part) {
     const engine = await enginePromise;

@@ -2,7 +2,7 @@
 
 # Forge3D — Mode d’emploi
 
-**Version 1.3.0** · mis à jour le 2 décembre 2026 · https://forge3d.web.app
+**Version 1.4.0** · mis à jour le 2 décembre 2026 · https://forge3d.web.app
 
 Forge3D crée des fichiers **STL** prêts à imprimer en 3D, directement dans le navigateur, sur
 ordinateur comme sur téléphone. Toutes les mesures sont en **millimètres**.
@@ -117,6 +117,26 @@ objets ordinaires, modifiables un par un ; ses réglages ne sont alors plus prop
 Les boutons **Annuler** et **Rétablir** de l’en-tête (ou `Ctrl + Z` / `Ctrl + Maj + Z`) reviennent
 sur chaque modification.
 
+### Importer un fichier 3D (STL, 3MF)
+
+Un modèle téléchargé (MakerWorld, Printables…) ou exporté d’un autre logiciel s’ajoute au projet
+avec le bouton **Fichier 3D (STL, 3MF)**, ou en déposant le fichier sur l’aperçu. La fenêtre
+d’import indique :
+
+- les **unités** : un 3MF les donne ; un STL n’en a pas. S’il paraît minuscule, Forge3D propose de le
+  convertir depuis les **centimètres** ou les **pouces** ;
+- la **réparation** faite automatiquement : trous bouchés, faces retournées, triangles en double ;
+- pour un 3MF à plusieurs objets : les **objets à garder**, et **Une pièce par objet** ou **Tout dans
+  une pièce** ;
+- avec un module multicolore : chaque **couleur du fichier** (les filaments d’un 3MF de Bambu Studio)
+  reliée à un **emplacement de l’AMS**, avec un avertissement si la couleur n’est pas chargée.
+
+Le modèle est posé à plat et centré. Il se modifie **en entier** : **Échelle** ou dimensions
+(**Garder les proportions**), **Poser sur une face** (sa plus grande face va sur le plateau),
+**Pivoter de 90°**, position, filament, ou **Trou** pour creuser sa forme dans un autre élément. Ses
+cotes internes ne se modifient pas : pour le personnaliser, ajoutez-lui du texte, des formes ou des
+trous. Importé dans un modèle réglable, il le détache de ses réglages.
+
 ### Vérifications avant impression
 
 Forge3D contrôle chaque pièce comme le ferait un logiciel de découpe :
@@ -200,6 +220,7 @@ construction. Le sélecteur **Formes · Croquis · Laser** en haut de l’écran
 - **Aimanter à la grille · 1 mm** : les déplacements se font au millimètre près et les rotations
   par pas de 15°.
 - Les dimensions et positions exactes se saisissent dans les **propriétés de la forme**.
+- **Fichier 3D (STL, 3MF)** ajoute un modèle existant, comme dans l’[éditeur](#importer-un-fichier-3d-stl-3mf).
 - Sur téléphone : pincez pour zoomer, faites glisser avec deux doigts pour tourner la vue.
 
 ### Organiser
@@ -345,6 +366,9 @@ couvercle »…) : l’IA propose un modèle 3D modifiable, que vous pouvez affi
   Chaque personne ne voit que ses propres projets.
 - **Exporter .forge3d.json** enregistre le projet dans un fichier, à garder ou à partager ;
   **Importer un fichier** le rouvre, sur n’importe quel appareil et sans compte.
+- Les **modèles importés** (STL, 3MF) sont gardés dans le projet. Un projet de plus de 900 Ko environ
+  (gros modèle ou grandes images) ne s’enregistre pas en ligne : il reste sur l’appareil, et
+  l’export `.forge3d.json` le garde en entier.
 
 ## Imprimer
 
@@ -399,6 +423,28 @@ l’enregistrement en ligne. Les mises à jour s’installent automatiquement.
 
 ## Nouveautés
 
+### Version 1.4.0 (2 décembre 2026)
+
+**Ajouté**
+
+- **Importer un fichier 3D (STL, 3MF)** : bouton **Fichier 3D (STL, 3MF)** dans l’éditeur et
+  l’atelier, ou fichier déposé sur l’aperçu. STL binaire ou texte ; 3MF avec ses objets, ses parties
+  et ses unités, y compris ceux de Bambu Studio (objets répartis en plusieurs fichiers).
+- **Réparation automatique** à l’import (trous bouchés, faces retournées, triangles en double) et
+  compte rendu ; **unités** : conversion proposée depuis les centimètres ou les pouces pour un STL
+  minuscule.
+- **Couleurs d’un 3MF** reliées aux emplacements de l’AMS (avertissement si une couleur n’est pas
+  chargée) ; **Une pièce par objet** ou **Tout dans une pièce**.
+- **Modèle importé modifiable en entier** : échelle ou dimensions (proportions gardées ou non),
+  **Poser sur une face**, **Pivoter de 90°**, filament, ou **Trou** ; à combiner avec du texte, des
+  formes et des trous.
+- Les modèles importés sont gardés dans le projet (appareil, fichier `.forge3d.json`).
+
+**Modifié**
+
+- La sauvegarde en ligne d’un projet trop lourd indique qu’il reste enregistré sur l’appareil.
+- L’IA ne reçoit pas les modèles importés (ni le design laser) de la scène.
+
 ### Version 1.3.0 (2 décembre 2026)
 
 **Ajouté**
@@ -430,34 +476,6 @@ l’enregistrement en ligne. Les mises à jour s’installent automatiquement.
   la plaque gravée, quand les polices se chargeaient lentement) : deux calculs simultanés
   construisaient la même forme et le second libérait celle que le premier utilisait. Même défaut
   corrigé pour les pièces de plus de 150 formes et les designs laser de plus de 120 pièces.
-
-### Version 1.2.0 (27 novembre 2026)
-
-**Ajouté**
-
-- **Découpe laser** : troisième mode de l’atelier (**Formes · Croquis · Laser**) pour préparer des
-  fichiers de découpeuse laser (fablab) : pièces posées sur une planche, découpe (rouge), gravure
-  au trait (bleu) et gravure de surface (noir), agencement automatique, déplacement et rotation des
-  pièces, vue « Monté en 3D ».
-- **Six modèles laser** dans l’onglet **Découpe laser** de la galerie : boîte à encoches (assemblage
-  vérifié en 3D, couvercle posé avec cale), panneau gravé, dessous de verre, porte-clés plat,
-  marque-place à pied encastré, décoration à suspendre.
-- **Matériaux** (contreplaqué, MDF, acrylique, carton), épaisseur, largeur du trait laser et
-  **compensation du trait** ; profil de **machine** (zone de travail, par défaut 600 × 400 mm).
-- **Vérifications avant découpe** : planche et zone de la machine, chevauchements, espacement,
-  détails trop fins ; corrections en un clic (agencer, agrandir la planche, épaissir les textes).
-- **Export SVG** (un calque par couleur, en mm) et **DXF** (calques `DECOUPE`, `GRAVURE_TRAIT`,
-  `GRAVURE_SURFACE`), gravures avant la découpe.
-- **Continuité** : texte, image, SVG/DXF, croquis 2D ou pièce 3D (contour vu de dessus ou tranches
-  à coller) deviennent des pièces laser ; le design laser est enregistré dans le projet.
-- Raccourci `R` : pivoter la pièce sélectionnée de 90°.
-- Mode d’emploi : chapitre « La découpe laser » et réglages de chaque modèle laser.
-
-**Modifié**
-
-- **Mes projets** ouvre un projet uniquement laser dans l’atelier laser.
-- Charger un modèle 3D, créer avec l’IA ou repartir d’une scène vide conserve le design laser du
-  projet.
 
 L’historique complet des versions est dans [CHANGELOG.md](CHANGELOG.md).
 

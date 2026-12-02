@@ -9,6 +9,7 @@ import './styles/layout.css';
 import './styles/editor.css';
 import { registerSW } from 'virtual:pwa-register';
 import { App } from './App';
+import { startMeshSync } from './geometry/meshSync';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Élément #root introuvable');
@@ -20,4 +21,5 @@ createRoot(root).render(
 );
 
 // Service worker : application installable et utilisable hors ligne (sauf le mode IA)
+startMeshSync();
 if ('serviceWorker' in navigator && import.meta.env.PROD) registerSW({ immediate: true });

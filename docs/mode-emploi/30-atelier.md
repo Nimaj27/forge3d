@@ -16,6 +16,7 @@ construction. Le sélecteur **Formes · Croquis · Laser** en haut de l’écran
 - **Aimanter à la grille · 1 mm** : les déplacements se font au millimètre près et les rotations
   par pas de 15°.
 - Les dimensions et positions exactes se saisissent dans les **propriétés de la forme**.
+- **Fichier 3D (STL, 3MF)** ajoute un modèle existant, comme dans l’[éditeur](#importer-un-fichier-3d-stl-3mf).
 - Sur téléphone : pincez pour zoomer, faites glisser avec deux doigts pour tourner la vue.
 
 ### Organiser

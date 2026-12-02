@@ -9,3 +9,6 @@
   Chaque personne ne voit que ses propres projets.
 - **Exporter .forge3d.json** enregistre le projet dans un fichier, à garder ou à partager ;
   **Importer un fichier** le rouvre, sur n’importe quel appareil et sans compte.
+- Les **modèles importés** (STL, 3MF) sont gardés dans le projet. Un projet de plus de 900 Ko environ
+  (gros modèle ou grandes images) ne s’enregistre pas en ligne : il reste sur l’appareil, et
+  l’export `.forge3d.json` le garde en entier.

@@ -7,6 +7,28 @@ et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [1.4.0] — 2026-12-02
+
+### Ajouté
+
+- **Importer un fichier 3D (STL, 3MF)** : bouton **Fichier 3D (STL, 3MF)** dans l’éditeur et
+  l’atelier, ou fichier déposé sur l’aperçu. STL binaire ou texte ; 3MF avec ses objets, ses parties
+  et ses unités, y compris ceux de Bambu Studio (objets répartis en plusieurs fichiers).
+- **Réparation automatique** à l’import (trous bouchés, faces retournées, triangles en double) et
+  compte rendu ; **unités** : conversion proposée depuis les centimètres ou les pouces pour un STL
+  minuscule.
+- **Couleurs d’un 3MF** reliées aux emplacements de l’AMS (avertissement si une couleur n’est pas
+  chargée) ; **Une pièce par objet** ou **Tout dans une pièce**.
+- **Modèle importé modifiable en entier** : échelle ou dimensions (proportions gardées ou non),
+  **Poser sur une face**, **Pivoter de 90°**, filament, ou **Trou** ; à combiner avec du texte, des
+  formes et des trous.
+- Les modèles importés sont gardés dans le projet (appareil, fichier `.forge3d.json`).
+
+### Modifié
+
+- La sauvegarde en ligne d’un projet trop lourd indique qu’il reste enregistré sur l’appareil.
+- L’IA ne reçoit pas les modèles importés (ni le design laser) de la scène.
+
 ## [1.3.0] — 2026-12-02
 
 ### Ajouté

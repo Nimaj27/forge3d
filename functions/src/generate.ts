@@ -4,7 +4,7 @@
  */
 import type Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
-import { FONT_IDS, sceneSchema, walkObjects, type Scene, type Vec3 } from '../../shared/scene';
+import { FONT_IDS, sceneForAi, sceneSchema, walkObjects, type Scene, type Vec3 } from '../../shared/scene';
 
 /** Modèle par défaut (modifiable par la variable d'environnement CLAUDE_MODEL). */
 export const DEFAULT_MODEL = 'claude-sonnet-5-5';
@@ -31,8 +31,8 @@ export interface GenerateOutput {
 
 const toolInputSchema = z.object({
   summary: z.string().max(600),
-  // l'IA décrit des objets 3D : le design laser n'entre pas dans le schéma de l'outil
-  scene: sceneSchema.omit({ laser: true }),
+  // l'IA décrit des objets 3D : ni le design laser ni les modèles importés n'entrent dans le schéma de l'outil
+  scene: sceneSchema.omit({ laser: true, assets: true }),
 });
 
 /** Outil `build_scene` : son schéma d'entrée est généré à partir du schéma zod de la Scène. */
@@ -127,7 +127,7 @@ export async function generateScene(client: MessagesClient, input: GenerateInput
     userContent.push({ type: 'image', source: { type: 'base64', media_type: input.imageMediaType, data: input.imageBase64 } });
   }
   let text = input.prompt;
-  if (current?.success) text += `\n\ncurrentScene (à modifier) :\n${JSON.stringify(current.data)}`;
+  if (current?.success) text += `\n\ncurrentScene (à modifier) :\n${JSON.stringify(sceneForAi(current.data))}`;
   text += `\n\nImprimante : ${opts.printerId}, plateau ${opts.bed.join(' × ')} mm.`;
   userContent.push({ type: 'text', text });
 

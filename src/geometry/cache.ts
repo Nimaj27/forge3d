@@ -69,6 +69,22 @@ export function hashString(s: string): string {
   return (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
 }
 
+/** Empreinte 64 bits d'octets (maillages importés), même principe que `hashString`. */
+export function hashBytes(...chunks: Uint8Array[]): string {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (const bytes of chunks) {
+    h2 ^= bytes.length;
+    for (let i = 0; i < bytes.length; i++) {
+      const c = bytes[i];
+      h1 = Math.imul(h1 ^ c, 0x01000193);
+      h2 = Math.imul(h2 ^ c, 0x5bd1e995);
+      h2 ^= h2 >>> 15;
+    }
+  }
+  return (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
+}
+
 export function hashValue(value: unknown): string {
   return hashString(stableStringify(value));
 }

@@ -23,6 +23,26 @@ objets ordinaires, modifiables un par un ; ses réglages ne sont alors plus prop
 Les boutons **Annuler** et **Rétablir** de l’en-tête (ou `Ctrl + Z` / `Ctrl + Maj + Z`) reviennent
 sur chaque modification.
 
+### Importer un fichier 3D (STL, 3MF)
+
+Un modèle téléchargé (MakerWorld, Printables…) ou exporté d’un autre logiciel s’ajoute au projet
+avec le bouton **Fichier 3D (STL, 3MF)**, ou en déposant le fichier sur l’aperçu. La fenêtre
+d’import indique :
+
+- les **unités** : un 3MF les donne ; un STL n’en a pas. S’il paraît minuscule, Forge3D propose de le
+  convertir depuis les **centimètres** ou les **pouces** ;
+- la **réparation** faite automatiquement : trous bouchés, faces retournées, triangles en double ;
+- pour un 3MF à plusieurs objets : les **objets à garder**, et **Une pièce par objet** ou **Tout dans
+  une pièce** ;
+- avec un module multicolore : chaque **couleur du fichier** (les filaments d’un 3MF de Bambu Studio)
+  reliée à un **emplacement de l’AMS**, avec un avertissement si la couleur n’est pas chargée.
+
+Le modèle est posé à plat et centré. Il se modifie **en entier** : **Échelle** ou dimensions
+(**Garder les proportions**), **Poser sur une face** (sa plus grande face va sur le plateau),
+**Pivoter de 90°**, position, filament, ou **Trou** pour creuser sa forme dans un autre élément. Ses
+cotes internes ne se modifient pas : pour le personnaliser, ajoutez-lui du texte, des formes ou des
+trous. Importé dans un modèle réglable, il le détache de ses réglages.
+
 ### Vérifications avant impression
 
 Forge3D contrôle chaque pièce comme le ferait un logiciel de découpe :

@@ -1,6 +1,7 @@
 /**
  * Constructeurs asynchrones branchés sur le moteur : texte (polices TTF), dessin SVG, image.
  */
+import { meshToManifold, MeshRegistry } from './meshAsset';
 import type { CrossSection, Manifold, ManifoldToplevel, Vec2 as MVec2 } from 'manifold-3d';
 import type { SvgParams } from '../../shared/scene';
 import { Arena } from './cache';
@@ -16,11 +17,26 @@ export interface BuilderDeps {
   decodeImage?: ImageDecoder;
 }
 
-export function createBuilders(deps: BuilderDeps): PrimitiveBuilders & { fonts: FontLibrary; decodeImage?: BuilderDeps['decodeImage'] } {
+export function createBuilders(deps: BuilderDeps): PrimitiveBuilders & { fonts: FontLibrary; decodeImage?: BuilderDeps['decodeImage']; meshes: MeshRegistry } {
   const fonts = new FontLibrary(deps.loadFont);
+  const meshes = new MeshRegistry();
   return {
     fonts,
+    meshes,
     decodeImage: deps.decodeImage,
+    mesh: async (wasm, obj, warnings) => {
+      const data = await meshes.get(obj.params.asset);
+      if (!data) {
+        warnings.push(`« ${obj.name || 'Modèle importé'} » : maillage introuvable dans le projet.`);
+        return null;
+      }
+      try {
+        return meshToManifold(wasm, data);
+      } catch {
+        warnings.push(`« ${obj.name || 'Modèle importé'} » : maillage impossible à transformer en solide.`);
+        return null;
+      }
+    },
     text: (wasm, obj, warnings) => buildText(wasm, fonts, obj.params, warnings),
     svg: async (wasm, obj, warnings) => buildSvg(wasm, obj.params, warnings),
     image: (wasm, obj, warnings) => buildImage(wasm, deps.decodeImage, obj.params, warnings),
